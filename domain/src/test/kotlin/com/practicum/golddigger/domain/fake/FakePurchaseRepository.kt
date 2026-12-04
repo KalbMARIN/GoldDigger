@@ -1,0 +1,29 @@
+package com.practicum.golddigger.domain.fake
+
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.repository.PurchaseRepository
+import com.practicum.golddigger.domain.result.Outcome
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class FakePurchaseRepository(
+    initial: List<Purchase> = emptyList(),
+    var result: Outcome<Unit> = Outcome.Success(Unit),
+) : PurchaseRepository {
+
+    val purchases = MutableStateFlow(initial)
+    val added = mutableListOf<Purchase>()
+    val deleted = mutableListOf<Purchase>()
+
+    override fun observePurchases(): Flow<List<Purchase>> = purchases
+
+    override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> {
+        added += purchase
+        return result
+    }
+
+    override suspend fun deletePurchase(purchase: Purchase): Outcome<Unit> {
+        deleted += purchase
+        return result
+    }
+}
