@@ -41,8 +41,9 @@ data class GoldDiggerState(
     val bankPrice: Double = 0.0,
     val purchaseToDelete: GoldPurchaseEntity? = null, // Если не null — показываем диалог
     val isDeleteDialogVisible: Boolean = false,
-    val nbrbPriceText: String = "0.00",
-    val isLoading: Boolean = false, // Для анимации на кнопке обновления
+    val nbrbPrice: Double? = null,
+    val isPriceLoading: Boolean = false,
+    val isHistoryLoading: Boolean = false,
     val isGraphView: Boolean = false, // false - список (справа), true - график (слева)
     val marketHistory: List<NbRbPriceResponse> = emptyList()
 )

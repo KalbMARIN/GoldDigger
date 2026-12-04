@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +45,7 @@ class GoldViewModelTest {
 
         val viewModel = GoldViewModel(repository)
 
-        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isPriceLoading)
     }
 
     @Test
@@ -149,6 +150,85 @@ class GoldViewModelTest {
         assertTrue(sheet.isSheetVisible)
         assertEquals("10", sheet.weight)
         assertTrue(sheet.canSave)
+    }
+
+    @Test
+    fun `price of previous metal is cleared on metal switch`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+        repository.marketPriceCalls.single().respond(200.0)
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+        assertNull(viewModel.state.value.nbrbPrice)
+    }
+
+    @Test
+    fun `selecting current metal keeps loaded price`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+        repository.marketPriceCalls.single().respond(200.0)
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.GOLD))
+
+        assertEquals(200.0, viewModel.state.value.nbrbPrice!!, 0.0)
+    }
+
+    @Test
+    fun `price loading stays on until latest request finishes`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+        val (goldCall, silverCall) = repository.marketPriceCalls
+
+        goldCall.respond(200.0)
+        assertTrue(viewModel.state.value.isPriceLoading)
+
+        silverCall.respond(3.0)
+        assertFalse(viewModel.state.value.isPriceLoading)
+        assertEquals(3.0, viewModel.state.value.nbrbPrice!!, 0.0)
+    }
+
+    @Test
+    fun `manual refresh cancels previous request`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+
+        viewModel.onAction(GoldAction.RefreshPrices)
+
+        val (initialCall, refreshCall) = repository.marketPriceCalls
+        assertTrue(initialCall.cancelled)
+        assertFalse(refreshCall.cancelled)
+    }
+
+    @Test
+    fun `refresh opens price dialog after load`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+
+        viewModel.onAction(GoldAction.RefreshPrices)
+        assertFalse(viewModel.state.value.isPriceDialogOpen)
+
+        repository.marketPriceCalls.last().respond(210.0)
+        assertTrue(viewModel.state.value.isPriceDialogOpen)
+        assertEquals(210.0, viewModel.state.value.nbrbPrice!!, 0.0)
+    }
+
+    @Test
+    fun `stale history of previous metal is ignored`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        val viewModel = GoldViewModel(repository)
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+        val (silverCalls, goldCalls) = repository.marketPriceCalls
+            .partition { it.metalId == MetalType.SILVER.id }
+        silverCalls.forEach { it.respond(3.0, 3.1) }
+        goldCalls.forEach { it.respond(200.0, 201.0) }
+
+        val history = viewModel.state.value.marketHistory
+        assertEquals(listOf(3.0, 3.1), history.map { it.value })
+        assertTrue(goldCalls.all { it.cancelled })
     }
 
     private fun GoldViewModel.fillAddSheet(weight: String, price: String) {

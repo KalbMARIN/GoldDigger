@@ -4,6 +4,7 @@ import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbPriceResponse
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,10 @@ import kotlinx.coroutines.flow.flowOf
 
 class FakeGoldRepository(
     private val marketPricesError: Exception? = null,
+    private val holdMarketPrices: Boolean = false,
 ) : GoldRepository {
+
+    val marketPriceCalls = mutableListOf<MarketPriceCall>()
 
     val bankPrices: Map<MetalType, MutableStateFlow<Double>> =
         MetalType.entries.associateWith { MutableStateFlow(0.0) }
@@ -45,6 +49,28 @@ class FakeGoldRepository(
         endDate: String,
     ): List<NbRbPriceResponse> {
         marketPricesError?.let { throw it }
-        return emptyList()
+        if (!holdMarketPrices) return emptyList()
+
+        val call = MarketPriceCall(metalId, startDate, endDate)
+        marketPriceCalls += call
+        try {
+            return call.response.await()
+        } catch (e: CancellationException) {
+            call.cancelled = true
+            throw e
+        }
+    }
+}
+
+class MarketPriceCall(
+    val metalId: Int,
+    val startDate: String,
+    val endDate: String,
+) {
+    val response = CompletableDeferred<List<NbRbPriceResponse>>()
+    var cancelled = false
+
+    fun respond(vararg values: Double) {
+        response.complete(values.map { NbRbPriceResponse(date = "2026-12-01T00:00:00", metalId = metalId, value = it) })
     }
 }

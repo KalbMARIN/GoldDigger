@@ -80,7 +80,7 @@ fun PriceCard(
                         )
 
                         CurrencyText(
-                            amount = "${state.nbrbPriceText} BYN",
+                            amount = "${state.nbrbPrice?.let(::formatRate) ?: "—"} BYN",
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -122,7 +122,7 @@ fun PriceCard(
                     modifier = Modifier.size(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (state.isLoading) {
+                    if (state.isPriceLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             color = MaterialTheme.colorScheme.primary,

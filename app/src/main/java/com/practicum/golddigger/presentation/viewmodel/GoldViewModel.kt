@@ -38,6 +38,12 @@ class GoldViewModel @Inject constructor(
 
     private val _selectedMetal = MutableStateFlow(MetalType.GOLD)
 
+    private val isGraphView = MutableStateFlow(false)
+
+    private val priceRefreshes = MutableStateFlow(0)
+
+    private var openPriceDialogAfterRefresh = false
+
     init {
         // Когда меняется _selectedMetal, мы переподключаемся к нужному ключу в Prefs
         _selectedMetal.flatMapLatest { metal ->
@@ -47,8 +53,27 @@ class GoldViewModel @Inject constructor(
             _state.update { it.copy(bankPrice = savedPrice) }
         }.launchIn(viewModelScope)
 
-        // 2. Авто-обновление курса НБРБ при старте (без открытия шторки)
-        fetchNbRbPrice(openSheet = false)
+        viewModelScope.launch {
+            combine(_selectedMetal, priceRefreshes) { metal, _ -> metal }
+                .collectLatest { metal -> loadLatestPrice(metal) }
+        }
+
+        viewModelScope.launch {
+            combine(_selectedMetal, isGraphView, allPurchases) { metal, graphView, purchases ->
+                if (graphView) {
+                    HistoryRequest(
+                        metal = metal,
+                        firstPurchaseDate = purchases
+                            .filter { it.metalType == metal.name }
+                            .minOfOrNull { it.date }
+                    )
+                } else {
+                    null
+                }
+            }
+                .distinctUntilChanged()
+                .collectLatest { request -> loadHistory(request) }
+        }
 
 
         combine(
@@ -65,38 +90,31 @@ class GoldViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    private fun fetchNbRbPrice(openSheet: Boolean) {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+    private suspend fun loadLatestPrice(metal: MetalType) {
+        _state.update { it.copy(isPriceLoading = true) }
 
-            // Форматируем даты: сегодня и 5 дней назад
-            val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
-            val calendar = Calendar.getInstance()
-            val endDate = formatter.format(calendar.time) // Сегодня
-            calendar.add(Calendar.DAY_OF_YEAR, -5)
-            val startDate = formatter.format(calendar.time) // 5 дней назад
+        val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
+        val calendar = Calendar.getInstance()
+        val endDate = formatter.format(calendar.time)
+        calendar.add(Calendar.DAY_OF_YEAR, -5)
+        val startDate = formatter.format(calendar.time)
 
-            suspendRunCatching {
-                repository.getMarketPrices(
-                    metalId = _selectedMetal.value.id,
-                    startDate = startDate,
-                    endDate = endDate
-                )
-            }.onSuccess { response ->
-                val goldData = response.findLast { it.metalId == _selectedMetal.value.id }
+        val latestPrice = suspendRunCatching {
+            repository.getMarketPrices(metalId = metal.id, startDate = startDate, endDate = endDate)
+        }
+            .onFailure { e -> Log.e("GOLD_RATE", "Failed to load NBRB rate: ${e.message}") }
+            .getOrNull()
+            ?.lastOrNull { it.metalId == metal.id }
+            ?.value
 
-                _state.update { currentState ->
-                    currentState.copy(
-                        // Если данные нашли — обновляем текст, если нет — оставляем старый
-                        nbrbPriceText = goldData?.let { String.format("%.2f", it.value) } ?: currentState.nbrbPriceText,
-                        isLoading = false,
-                        isPriceDialogOpen = if (openSheet) true else currentState.isPriceDialogOpen
-                    )
-                }
-            }.onFailure { e ->
-                Log.e("GOLD_DEBUG", "Ошибка: ${e.message}")
-                _state.update { it.copy(isLoading = false, isPriceDialogOpen = if (openSheet) true else it.isPriceDialogOpen) }
-            }
+        val openDialog = openPriceDialogAfterRefresh
+        openPriceDialogAfterRefresh = false
+        _state.update {
+            it.copy(
+                nbrbPrice = latestPrice ?: it.nbrbPrice,
+                isPriceLoading = false,
+                isPriceDialogOpen = it.isPriceDialogOpen || openDialog
+            )
         }
     }
 
@@ -181,32 +199,26 @@ class GoldViewModel @Inject constructor(
                 _state.update { it.copy(isDeleteDialogVisible = false, purchaseToDelete = null) }
             }
 
-            GoldAction.RefreshPrices -> fetchNbRbPrice(openSheet = true)
+            GoldAction.RefreshPrices -> {
+                openPriceDialogAfterRefresh = true
+                priceRefreshes.update { it + 1 }
+            }
 
             is GoldAction.SelectMetal -> {
-                _selectedMetal.value = action.metal
+                if (action.metal == _selectedMetal.value) return
                 _state.update {
                     it.copy(
                         selectedMetal = action.metal,
+                        nbrbPrice = null,
                         marketHistory = emptyList()
-                        )
-
+                    )
                 }
-
-                // Сразу запрашиваем свежий курс для выбранного металла
-                fetchNbRbPrice(openSheet = false)
-
-                if (_state.value.isGraphView) {
-                    fetchMarketHistory()
-                }
+                _selectedMetal.value = action.metal
             }
 
             is GoldAction.ChangeViewMode -> {
                 _state.update { it.copy(isGraphView = action.isGraphView) }
-                if (action.isGraphView) {
-                    // Здесь позже вызовем загрузку истории цен Нацбанка за 30 дней или год
-                    fetchMarketHistory()
-                }
+                isGraphView.value = action.isGraphView
             }
         }
     }
@@ -273,46 +285,36 @@ class GoldViewModel @Inject constructor(
         }
     }
 
-    private fun fetchMarketHistory() {
-        viewModelScope.launch {
-            val currentMetal = _selectedMetal.value
-            val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
-            val calendar = Calendar.getInstance()
+    private suspend fun loadHistory(request: HistoryRequest?) {
+        if (request == null) {
+            _state.update { it.copy(isHistoryLoading = false) }
+            return
+        }
+        _state.update { it.copy(isHistoryLoading = true) }
 
-            // 1. Форматируем даты
-            val endDate = formatter.format(calendar.time) // Сегодня
+        val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
+        val calendar = Calendar.getInstance()
+        val endDate = formatter.format(calendar.time)
+        if (request.firstPurchaseDate != null) {
+            calendar.timeInMillis = request.firstPurchaseDate
+            calendar.add(Calendar.DAY_OF_YEAR, -10)
+        } else {
+            calendar.add(Calendar.DAY_OF_YEAR, -30)
+        }
+        val startDate = formatter.format(calendar.time)
 
-            // 2. Ищем самую первую покупку для текущего металла
-            val allPurchasesList = allPurchases.value // Берем текущий список из StateFlow
-            val firstPurchase = allPurchasesList
-                .filter { it.metalType == currentMetal.name }
-                .minByOrNull { it.date } // Находим самую старую покупку
-
-            val startDate = if (firstPurchase != null) {
-                calendar.timeInMillis = firstPurchase.date
-                calendar.add(Calendar.DAY_OF_YEAR, -10)
-                formatter.format(calendar.time)
-            } else {
-                // Если покупок нет: показываем стандартные последние 30 дней
-                calendar.add(Calendar.DAY_OF_YEAR, -30)
-                formatter.format(calendar.time)
-            }
-
-            suspendRunCatching {
-                // 2. Делаем запрос к нашему проверенному API за период
-                repository.getMarketPrices(
-                    metalId = currentMetal.id,
-                    startDate = startDate,
-                    endDate = endDate
-                )
-            }.onSuccess { response ->
-                // 3. Кладем список точек в стейт
-                _state.update { it.copy(marketHistory = response) }
-
-                Log.d("GOLD_GRAPH", "Успешно загружено точек: ${response.size}")
-            }.onFailure { e ->
-                Log.e("GOLD_GRAPH", "Ошибка загрузки истории: ${e.message}")
-            }
+        suspendRunCatching {
+            repository.getMarketPrices(metalId = request.metal.id, startDate = startDate, endDate = endDate)
+        }.onSuccess { response ->
+            _state.update { it.copy(marketHistory = response, isHistoryLoading = false) }
+        }.onFailure { e ->
+            Log.e("GOLD_GRAPH", "Failed to load price history: ${e.message}")
+            _state.update { it.copy(isHistoryLoading = false) }
         }
     }
+
+    private data class HistoryRequest(
+        val metal: MetalType,
+        val firstPurchaseDate: Long?,
+    )
 }
