@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.model.isError
+import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.rateInputText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,6 +56,7 @@ fun PriceSheet(
             dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
         ) {
             var rateText by rememberSaveable { mutableStateOf(rateInputText(state.bankPrice)) }
+            val rateInvalid = parseAmountInput(rateText).isError
 
             Column(
                 modifier = Modifier
@@ -75,7 +78,8 @@ fun PriceSheet(
                 CustomInputField(
                     value = rateText,
                     onValueChange = { rateText = it },
-                    placeholder = "Price per 1g (BYN)"
+                    placeholder = "Price per 1g (BYN)",
+                    isError = rateInvalid
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -83,6 +87,7 @@ fun PriceSheet(
 
                 Button(
                     onClick = { onAction(GoldAction.SaveBankPrice(rateText)) },
+                    enabled = !rateInvalid,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),

@@ -247,9 +247,11 @@ class GoldViewModel @Inject constructor(
     }
 
     private fun saveBankPrice(text: String) {
-        val normalized = text.trim().replace(',', '.')
-        val price = if (normalized.isEmpty()) 0.0 else normalized.toDoubleOrNull()
-        if (price == null || !price.isFinite() || price < 0.0) return
+        val price = when (val input = parseAmountInput(text)) {
+            AmountInput.Empty -> 0.0
+            AmountInput.Invalid -> return
+            is AmountInput.Valid -> input.value.toDouble()
+        }
 
         val metal = _selectedMetal.value
         _state.update { it.copy(isPriceDialogOpen = false) }
@@ -263,8 +265,8 @@ class GoldViewModel @Inject constructor(
         val sheetState = state.addSheet
         if (!sheetState.canSave) return
 
-        val weight = sheetState.weight.toPositiveAmountOrNull() ?: return
-        val price = sheetState.price.toPositiveAmountOrNull() ?: return
+        val weight = sheetState.weightInput.valueOrNull?.toDouble() ?: return
+        val price = sheetState.priceInput.valueOrNull?.toDouble() ?: return
         val purchase = GoldPurchaseEntity(
             weight = weight,
             priceAtBuy = price,

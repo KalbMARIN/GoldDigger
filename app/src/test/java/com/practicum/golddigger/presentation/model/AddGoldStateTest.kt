@@ -18,6 +18,16 @@ class AddGoldStateTest {
         assertFalse(AddGoldState(weight = "-1", price = "250").canSave)
         assertFalse(AddGoldState(weight = "abc", price = "250").canSave)
         assertFalse(AddGoldState(weight = "NaN", price = "250").canSave)
+        assertFalse(AddGoldState(weight = "1e5", price = "250").canSave)
+        assertFalse(AddGoldState(weight = "10", price = "Infinity").canSave)
+    }
+
+    @Test
+    fun `invalid field is reported as error`() {
+        val state = AddGoldState(weight = "1e5", price = "")
+
+        assertTrue(state.weightInput.isError)
+        assertFalse(state.priceInput.isError)
     }
 
     @Test

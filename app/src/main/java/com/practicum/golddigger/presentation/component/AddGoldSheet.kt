@@ -30,11 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.practicum.golddigger.R
 import com.practicum.golddigger.presentation.model.AddGoldState
 import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.isError
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,13 +104,15 @@ fun AddGoldSheet(
                 CustomInputField(
                     value = state.weight,
                     onValueChange = { onAction(GoldAction.OnWeightChanged(it)) },
-                    placeholder = "Weight (g)"
+                    placeholder = "Weight (g)",
+                    isError = state.weightInput.isError
                 )
 
                 CustomInputField(
                     value = state.price,
                     onValueChange = { onAction(GoldAction.OnPriceChanged(it)) },
-                    placeholder = "Price/g (BYN)"
+                    placeholder = "Price/g (BYN)",
+                    isError = state.priceInput.isError
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -155,11 +160,22 @@ fun AddGoldSheet(
 }
 
 @Composable
-fun CustomInputField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+fun CustomInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    isError: Boolean = false
+) {
     TextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = { Text(placeholder, color = MaterialTheme.colorScheme.onSurface) },
+        isError = isError,
+        supportingText = if (isError) {
+            { Text(stringResource(R.string.error_positive_number)) }
+        } else {
+            null
+        },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         singleLine = true,

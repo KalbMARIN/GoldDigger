@@ -25,10 +25,16 @@ data class AddGoldState(
     val isDatePickerOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
+    val weightInput: AmountInput
+        get() = parseAmountInput(weight)
+
+    val priceInput: AmountInput
+        get() = parseAmountInput(price)
+
     val canSave: Boolean
         get() = !isSaving &&
-            weight.toPositiveAmountOrNull() != null &&
-            price.toPositiveAmountOrNull() != null
+            weightInput is AmountInput.Valid &&
+            priceInput is AmountInput.Valid
 }
 
 // Единое состояние всего экрана (задел на будущее)

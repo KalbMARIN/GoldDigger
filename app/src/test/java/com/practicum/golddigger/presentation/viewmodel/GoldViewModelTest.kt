@@ -91,6 +91,9 @@ class GoldViewModelTest {
 
         viewModel.onAction(GoldAction.SaveBankPrice("12,5,1"))
         viewModel.onAction(GoldAction.SaveBankPrice("-3"))
+        viewModel.onAction(GoldAction.SaveBankPrice("1e5"))
+        viewModel.onAction(GoldAction.SaveBankPrice("Infinity"))
+        viewModel.onAction(GoldAction.SaveBankPrice("12f"))
 
         assertTrue(repository.savedBankPrices.isEmpty())
         assertTrue(viewModel.state.value.isPriceDialogOpen)
