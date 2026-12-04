@@ -18,3 +18,4 @@ local.properties
 /.idea/deviceManager.xml
 /.idea/misc.xml
 /.idea/AndroidProjectSystem.xml
+/build-logic/convention/build
