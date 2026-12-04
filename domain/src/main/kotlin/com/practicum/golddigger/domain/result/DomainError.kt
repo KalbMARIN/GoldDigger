@@ -1,0 +1,10 @@
+package com.practicum.golddigger.domain.result
+
+sealed interface DomainError {
+    data object Network : DomainError
+    data object Server : DomainError
+    data object NoData : DomainError
+    data object Storage : DomainError
+    data object InvalidInput : DomainError
+    data object Unknown : DomainError
+}
