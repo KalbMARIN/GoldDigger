@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.result.Outcome
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 import java.math.BigDecimal
 
 class BankRateRepositoryImplTest {
@@ -109,5 +112,17 @@ class BankRateRepositoryImplTest {
             BigDecimal("3.5"),
             BankRateRepositoryImpl(store).observeBankRate(MetalType.GOLD).first(),
         )
+    }
+
+    @Test
+    fun `unreadable preferences mean no rate`() = runTest {
+        val failing = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("corrupted") }
+            override suspend fun updateData(
+                transform: suspend (t: Preferences) -> Preferences,
+            ): Preferences = throw IOException("corrupted")
+        }
+
+        assertNull(BankRateRepositoryImpl(failing).observeBankRate(MetalType.GOLD).first())
     }
 }
