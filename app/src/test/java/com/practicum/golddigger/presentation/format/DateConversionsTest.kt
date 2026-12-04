@@ -68,4 +68,19 @@ class DateConversionsTest {
 
         assertFalse(isSelectablePurchaseDate(LocalDate.of(2024, 3, 2).toUtcMillis(), today))
     }
+
+    @Test
+    fun `purchase stored at utc midnight keeps its day in any zone`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
+
+        assertEquals(LocalDate.of(2024, 3, 1), purchaseMillisToLocalDate(march1UtcMillis))
+    }
+
+    @Test
+    fun `legacy purchase with wall clock time uses device zone`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Minsk"))
+        val march1At0130Minsk = march1UtcMillis - 90 * 60 * 1000L
+
+        assertEquals(LocalDate.of(2024, 3, 1), purchaseMillisToLocalDate(march1At0130Minsk))
+    }
 }

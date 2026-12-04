@@ -12,6 +12,7 @@ import com.practicum.golddigger.domain.portfolio.Holding
 import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.repository.GoldRepository
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
+import com.practicum.golddigger.presentation.format.purchaseMillisToLocalDate
 import com.practicum.golddigger.presentation.format.toApiString
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
@@ -277,7 +278,7 @@ class GoldViewModel @Inject constructor(
         val today = LocalDate.now()
         val endDate = today.toApiString()
         val startDate = request.firstPurchaseDate
-            ?.let { utcMillisToLocalDate(it).minusDays(10) }
+            ?.let { purchaseMillisToLocalDate(it).minusDays(10) }
             ?: today.minusDays(30)
 
         suspendRunCatching {

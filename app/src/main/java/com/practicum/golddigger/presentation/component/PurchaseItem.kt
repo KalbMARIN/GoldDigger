@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
-import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
+import com.practicum.golddigger.presentation.format.purchaseMillisToLocalDate
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 import java.math.BigDecimal
@@ -70,7 +70,7 @@ fun PurchaseItem(
             Column {
                 Text(
                     text = remember(purchase.date, locale) {
-                        utcMillisToLocalDate(purchase.date)
+                        purchaseMillisToLocalDate(purchase.date)
                             .format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
                     },
                     color = MaterialTheme.colorScheme.onSurface, // Твой TextSecondary
