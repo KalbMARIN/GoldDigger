@@ -34,6 +34,7 @@ class SummaryMapperTest {
         val ui = PortfolioCalculator.summarize(emptyList(), BigDecimal("250"), null).toUi()
 
         assertEquals(ProfitTrend.NEUTRAL, ui.trend)
+        assertNull(ui.profit)
         assertNull(ui.profitPercent)
     }
 
