@@ -8,6 +8,8 @@ import com.practicum.golddigger.data.local.GoldPrefs
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.portfolio.Holding
+import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.repository.GoldRepository
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
 import com.practicum.golddigger.presentation.format.toApiString
@@ -18,8 +20,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.Locale
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,12 +83,17 @@ class GoldViewModel @Inject constructor(
         combine(
             allPurchases,
             _currentBankPrice,
-            _selectedMetal
-        ) { purchases, bankPrice, selectedMetal ->
-            val filteredPurchases = purchases.filter {
-                it.metalType == selectedMetal.name
-            }
-            calculateSummary(filteredPurchases, bankPrice)
+            _selectedMetal,
+            _state.map { it.nbrbPrice }.distinctUntilChanged()
+        ) { purchases, bankPrice, selectedMetal, nbrbPrice ->
+            val holdings = purchases
+                .filter { it.metalType == selectedMetal.name }
+                .map { Holding(BigDecimal.valueOf(it.weight), BigDecimal.valueOf(it.priceAtBuy)) }
+            PortfolioCalculator.summarize(
+                holdings = holdings,
+                bankBuyback = BigDecimal.valueOf(bankPrice),
+                nbrb = nbrbPrice?.let(BigDecimal::valueOf)
+            ).toUi()
         }.onEach { newSummary ->
             _state.update { it.copy(summary = newSummary) }
         }.launchIn(viewModelScope)
@@ -217,29 +224,6 @@ class GoldViewModel @Inject constructor(
                 isGraphView.value = action.isGraphView
             }
         }
-    }
-
-    private fun calculateSummary(
-        purchases: List<GoldPurchaseEntity>,
-        marketPrice: Double
-    ): GoldSummaryUi {
-        if (purchases.isEmpty()) return GoldSummaryUi()
-
-        val totalWeight = purchases.sumOf { it.weight }
-        val totalInvested = purchases.sumOf { it.weight * it.priceAtBuy }
-        val currentWorth = if (marketPrice > 0.0) totalWeight * marketPrice else totalInvested
-        val profitAmount = if (marketPrice > 0.0) currentWorth - totalInvested else 0.0
-        val profitPercentage =
-            if (marketPrice > 0.0 && totalInvested > 0) (profitAmount / totalInvested) * 100 else 0.0
-
-        return GoldSummaryUi(
-            totalWeight = String.format(Locale.getDefault(), "%.1f", totalWeight),
-            totalInvested = String.format(Locale.getDefault(), "%.2f BYN", totalInvested),
-            currentWorth = String.format(Locale.getDefault(), "%.2f BYN", currentWorth),
-            profitAmount = String.format(Locale.getDefault(), "%+.2f BYN", profitAmount),
-            profitPercentage = String.format(Locale.getDefault(), "%+.1f%%", profitPercentage),
-            isProfit = profitAmount >= 0
-        )
     }
 
     private fun saveBankPrice(text: String) {

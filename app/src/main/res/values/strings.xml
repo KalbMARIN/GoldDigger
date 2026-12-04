@@ -2,4 +2,11 @@
     <string name="app_name">Gold Digger</string>
     <string name="error_positive_number">Enter a number greater than 0</string>
     <string name="today">Today</string>
+    <string name="purchased_grams">Purchased, g</string>
+    <string name="spent_byn">Spent, BYN</string>
+    <string name="average_price_byn_per_gram">Avg price, BYN/g</string>
+    <string name="valued_by_nbrb">by NBRB rate</string>
+    <string name="nbrb_rate_label">Current rate (NBRB, BYN)</string>
+    <string name="bank_buyback_rate">Bank buyback rate</string>
+    <string name="buyback_rate_today">Buyback rate today</string>
 </resources>

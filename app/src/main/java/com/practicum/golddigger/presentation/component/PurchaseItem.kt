@@ -24,9 +24,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
+import com.practicum.golddigger.presentation.format.CURRENCY_BYN
+import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
+import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -36,6 +39,9 @@ fun PurchaseItem(
 ) {
 
     val locale = LocalConfiguration.current.locales[0]
+    val formats = rememberNumberFormats()
+    val weight = BigDecimal.valueOf(purchase.weight)
+    val pricePerGram = BigDecimal.valueOf(purchase.priceAtBuy)
 
     val borderBrush = Brush.linearGradient(
         colors = listOf(Gray500, Gray300),
@@ -72,7 +78,7 @@ fun PurchaseItem(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${purchase.weight} g",
+                    text = "${formats.weight(weight)} g",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
@@ -80,14 +86,16 @@ fun PurchaseItem(
             }
             Column(horizontalAlignment = Alignment.End) {
                 CurrencyText(
-                    amount = "${String.format("%.2f", purchase.priceAtBuy)} BYN/g",
+                    amount = formats.money(pricePerGram),
+                    currency = "$CURRENCY_BYN/g",
                     amountStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     currencyStyle = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 CurrencyText(
-                    amount = "${String.format("%.2f", purchase.weight * purchase.priceAtBuy)} BYN",
+                    amount = formats.money(weight * pricePerGram),
+                    currency = CURRENCY_BYN,
                     amountStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     currencyStyle = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

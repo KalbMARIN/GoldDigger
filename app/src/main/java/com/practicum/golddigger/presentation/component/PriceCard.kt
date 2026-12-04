@@ -27,20 +27,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
-import com.practicum.golddigger.presentation.model.formatRate
+import com.practicum.golddigger.presentation.format.CURRENCY_BYN
+import com.practicum.golddigger.presentation.format.NO_VALUE
+import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
+import java.math.BigDecimal
 
 @Composable
 fun PriceCard(
     state: GoldDiggerState,
     onAction: (GoldAction) -> Unit
 ) {
+    val formats = rememberNumberFormats()
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -74,13 +80,14 @@ fun PriceCard(
                     ) {
 
                         Text(
-                            text = "Current Rate (NBRB, BYN)",
+                            text = stringResource(R.string.nbrb_rate_label),
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelSmall
                         )
 
                         CurrencyText(
-                            amount = "${state.nbrbPrice?.let(::formatRate) ?: "—"} BYN",
+                            amount = state.nbrbPrice?.let { formats.money(BigDecimal.valueOf(it)) } ?: NO_VALUE,
+                            currency = CURRENCY_BYN,
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -95,12 +102,16 @@ fun PriceCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "SBER",
+                            text = stringResource(R.string.bank_buyback_rate),
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelSmall
                         )
                         CurrencyText(
-                            amount = "${formatRate(state.bankPrice)} BYN",
+                            amount = state.bankPrice
+                                .takeIf { it > 0.0 }
+                                ?.let { formats.money(BigDecimal.valueOf(it)) }
+                                ?: NO_VALUE,
+                            currency = CURRENCY_BYN,
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary

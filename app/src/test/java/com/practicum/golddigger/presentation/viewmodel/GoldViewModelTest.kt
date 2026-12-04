@@ -16,7 +16,10 @@ import org.junit.Rule
 import org.junit.Test
 import com.practicum.golddigger.presentation.format.toApiString
 import com.practicum.golddigger.presentation.format.toUtcMillis
+import com.practicum.golddigger.data.local.GoldPurchaseEntity
+import com.practicum.golddigger.domain.portfolio.RateSource
 import java.io.IOException
+import java.math.BigDecimal
 import java.time.LocalDate
 
 class GoldViewModelTest {
@@ -270,6 +273,51 @@ class GoldViewModelTest {
         assertEquals(LocalDate.now().toApiString(), call.endDate)
         assertEquals(LocalDate.now().minusDays(5).toApiString(), call.startDate)
     }
+
+    @Test
+    fun `summary values portfolio by bank rate before nbrb`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
+        repository.bankPrices.getValue(MetalType.GOLD).value = 250.0
+        val viewModel = GoldViewModel(repository)
+
+        repository.marketPriceCalls.single().respond(210.0)
+
+        val summary = viewModel.state.value.summary
+        assertEquals(RateSource.BANK_BUYBACK, summary.rateSource)
+        assertEquals(0, BigDecimal("2500").compareTo(summary.currentWorth))
+    }
+
+    @Test
+    fun `summary falls back to nbrb rate`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
+        val viewModel = GoldViewModel(repository)
+
+        repository.marketPriceCalls.single().respond(210.0)
+
+        val summary = viewModel.state.value.summary
+        assertEquals(RateSource.NBRB, summary.rateSource)
+        assertEquals(0, BigDecimal("2100").compareTo(summary.currentWorth))
+    }
+
+    @Test
+    fun `summary without any rate has no worth`() = runTest {
+        val repository = FakeGoldRepository()
+        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
+        val viewModel = GoldViewModel(repository)
+
+        val summary = viewModel.state.value.summary
+        assertNull(summary.currentWorth)
+        assertEquals(0, BigDecimal("2000").compareTo(summary.totalInvested))
+    }
+
+    private fun goldPurchase(weight: Double, price: Double) = GoldPurchaseEntity(
+        weight = weight,
+        priceAtBuy = price,
+        date = 0L,
+        metalType = MetalType.GOLD.name,
+    )
 
     private fun GoldViewModel.fillAddSheet(weight: String, price: String) {
         onAction(GoldAction.OpenAddSheet)

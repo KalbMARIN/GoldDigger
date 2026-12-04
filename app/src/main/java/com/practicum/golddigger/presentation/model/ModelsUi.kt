@@ -4,16 +4,22 @@ import androidx.compose.runtime.Immutable
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbPriceResponse
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.portfolio.RateSource
+import java.math.BigDecimal
 import java.time.LocalDate
+
+enum class ProfitTrend { GAIN, LOSS, NEUTRAL }
 
 @Immutable
 data class GoldSummaryUi(
-    val totalWeight: String = "0.00",
-    val totalInvested: String = "0.00 BYN",
-    val currentWorth: String = "0.00 BYN",
-    val profitAmount: String = "0.00 BYN",
-    val profitPercentage: String = "0%",
-    val isProfit: Boolean = true // Для выбора цвета: зеленый или красный
+    val totalWeight: BigDecimal = BigDecimal.ZERO,
+    val totalInvested: BigDecimal = BigDecimal.ZERO,
+    val averagePrice: BigDecimal? = null,
+    val currentWorth: BigDecimal? = null,
+    val profit: BigDecimal? = null,
+    val profitPercent: BigDecimal? = null,
+    val rateSource: RateSource? = null,
+    val trend: ProfitTrend = ProfitTrend.NEUTRAL,
 )
 
 @Immutable

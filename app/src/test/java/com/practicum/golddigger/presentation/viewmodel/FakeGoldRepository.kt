@@ -8,7 +8,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 
 class FakeGoldRepository(
     private val marketPricesError: Exception? = null,
@@ -26,7 +25,9 @@ class FakeGoldRepository(
     var insertGate: CompletableDeferred<Unit>? = null
     var insertError: Exception? = null
 
-    override fun getAllPurchases(): Flow<List<GoldPurchaseEntity>> = flowOf(emptyList())
+    val purchases = MutableStateFlow<List<GoldPurchaseEntity>>(emptyList())
+
+    override fun getAllPurchases(): Flow<List<GoldPurchaseEntity>> = purchases
 
     override suspend fun insertPurchase(purchase: GoldPurchaseEntity) {
         insertGate?.await()

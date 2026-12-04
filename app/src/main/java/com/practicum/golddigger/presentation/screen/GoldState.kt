@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +54,12 @@ import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.component.CurrencyText
+import com.practicum.golddigger.domain.portfolio.RateSource
+import com.practicum.golddigger.presentation.format.CURRENCY_BYN
+import com.practicum.golddigger.presentation.format.NO_VALUE
+import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
+import com.practicum.golddigger.presentation.model.ProfitTrend
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 
@@ -63,6 +69,8 @@ fun SummaryCard(
     summary: GoldSummaryUi,
     selectedMetal: MetalType
 ) {
+    val formats = rememberNumberFormats()
+
     val barImage = when (selectedMetal) {
         MetalType.GOLD -> R.drawable.gold_bar
         MetalType.SILVER -> R.drawable.silver_bar
@@ -207,7 +215,7 @@ fun SummaryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Purchased, g",
+                            text = stringResource(R.string.purchased_grams),
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium
                         )
@@ -221,7 +229,7 @@ fun SummaryCard(
                         ) {
                             Text(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                text = summary.totalWeight,
+                                text = formats.weight(summary.totalWeight),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -231,47 +239,61 @@ fun SummaryCard(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    CurrencyText(
-                        amount = summary.currentWorth,
-                        amountStyle = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp
-                        ),
-                        currencyStyle = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        CurrencyText(
+                            amount = summary.currentWorth?.let(formats::money) ?: NO_VALUE,
+                            currency = if (summary.currentWorth != null) CURRENCY_BYN else "",
+                            amountStyle = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.5).sp
+                            ),
+                            currencyStyle = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (summary.rateSource == RateSource.NBRB) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.valued_by_nbrb),
+                                color = Gray500,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
+                    }
 
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    val profitColor = when {
-                        summary.totalWeight == "0.0" || summary.totalWeight == "0" -> Gray500
-                        summary.isProfit -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.tertiary
+                    val profitColor = when (summary.trend) {
+                        ProfitTrend.GAIN -> MaterialTheme.colorScheme.secondary
+                        ProfitTrend.LOSS -> MaterialTheme.colorScheme.tertiary
+                        ProfitTrend.NEUTRAL -> Gray500
                     }
 
-                    if (summary.profitAmount.isNotEmpty()) {
-                        val profitParts = summary.profitAmount.split(" ")
-                        val profitValue = profitParts.getOrNull(0) ?: "0,00"
-                        val profitCurrency = profitParts.getOrNull(1) ?: "BYN"
-                        Text(
-                            text = buildAnnotatedString {
+                    val profit = summary.profit
+                    Text(
+                        text = buildAnnotatedString {
+                            if (profit == null) {
+                                append(NO_VALUE)
+                            } else {
                                 withStyle(style = SpanStyle(fontWeight = FontWeight.SemiBold)) {
-                                    append(profitValue)
+                                    append(formats.signedMoney(profit))
                                 }
                                 append(" ")
                                 withStyle(style = MaterialTheme.typography.labelSmall.toSpanStyle()) {
-                                    append(profitCurrency)
+                                    append(CURRENCY_BYN)
                                 }
-                                append(" ")
-                                withStyle(style = MaterialTheme.typography.bodyMedium.toSpanStyle().copy(fontWeight = FontWeight.Normal)) {
-                                    append("(${summary.profitPercentage})")
+                                summary.profitPercent?.let { percent ->
+                                    append(" ")
+                                    withStyle(style = MaterialTheme.typography.bodyMedium.toSpanStyle().copy(fontWeight = FontWeight.Normal)) {
+                                        append("(${formats.signedPercent(percent)})")
+                                    }
                                 }
-                            },
-                            color = profitColor,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                            }
+                        },
+                        color = profitColor,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
 
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -279,24 +301,48 @@ fun SummaryCard(
                         color = MaterialTheme.colorScheme.surfaceTint // Темный разделитель
                     )
 
-                    Text(
-                        text = "Spent",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    CurrencyText(
-                        amount = summary.totalInvested,
-                        amountStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                        currencyStyle = MaterialTheme.typography.labelSmall, // Здесь BYN еще меньше
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        SummaryStat(
+                            label = stringResource(R.string.spent_byn),
+                            value = formats.money(summary.totalInvested),
+                            modifier = Modifier.weight(1f)
+                        )
+                        SummaryStat(
+                            label = stringResource(R.string.average_price_byn_per_gram),
+                            value = summary.averagePrice?.let(formats::money) ?: NO_VALUE,
+                            modifier = Modifier.weight(1f),
+                            alignment = Alignment.End
+                        )
+                    }
 
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun SummaryStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.Start
+) {
+    Column(modifier = modifier, horizontalAlignment = alignment) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+        )
     }
 }
 
