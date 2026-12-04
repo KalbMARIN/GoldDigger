@@ -44,7 +44,7 @@ class GoldViewModel @Inject constructor(
             repository.getBankPrice(metal)
         }.onEach { savedPrice ->
             _currentBankPrice.value = savedPrice
-            _state.update { it.copy(currentBankPriceText = savedPrice.toString()) }
+            _state.update { it.copy(bankPrice = savedPrice) }
         }.launchIn(viewModelScope)
 
         // 2. Авто-обновление курса НБРБ при старте (без открытия шторки)
@@ -130,17 +130,7 @@ class GoldViewModel @Inject constructor(
                 }
             }
 
-            is GoldAction.UpdateCurrentBankPrice -> {
-                val newPrice = action.price.replace(",", ".").toDoubleOrNull() ?: 0.0
-                val currentMetal = _selectedMetal.value // Берем текущий выбранный металл
-
-                _currentBankPrice.value = newPrice
-                _state.update { it.copy(currentBankPriceText = action.price) }
-
-                viewModelScope.launch {
-                    repository.saveBankPrice(currentMetal, newPrice) // Сохраняем индивидуально!
-                }
-            }
+            is GoldAction.SaveBankPrice -> saveBankPrice(action.text)
 
             GoldAction.ClosePriceDialog -> {
                 _state.update { it.copy(isPriceDialogOpen = false) }
@@ -242,6 +232,18 @@ class GoldViewModel @Inject constructor(
             profitPercentage = String.format(Locale.getDefault(), "%+.1f%%", profitPercentage),
             isProfit = profitAmount >= 0
         )
+    }
+
+    private fun saveBankPrice(text: String) {
+        val normalized = text.trim().replace(',', '.')
+        val price = if (normalized.isEmpty()) 0.0 else normalized.toDoubleOrNull()
+        if (price == null || !price.isFinite() || price < 0.0) return
+
+        val metal = _selectedMetal.value
+        _state.update { it.copy(isPriceDialogOpen = false) }
+        viewModelScope.launch {
+            repository.saveBankPrice(metal, price)
+        }
     }
 
     private fun saveToDb() {

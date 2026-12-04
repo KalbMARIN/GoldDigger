@@ -11,7 +11,7 @@ sealed interface GoldAction {
     data object SavePurchase : GoldAction
     data object OpenPriceDialog : GoldAction
     data object ClosePriceDialog : GoldAction
-    data class UpdateCurrentBankPrice(val price: String) : GoldAction // Ручной ввод текущего курса
+    data class SaveBankPrice(val text: String) : GoldAction
     data class DeletePurchase(val purchase: GoldPurchaseEntity) : GoldAction
     data object OpenDatePicker : GoldAction
     data object CloseDatePicker : GoldAction

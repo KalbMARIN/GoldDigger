@@ -32,7 +32,7 @@ data class GoldDiggerState(
     val summary: GoldSummaryUi = GoldSummaryUi(),
     val addSheet: AddGoldState = AddGoldState(),
     val isPriceDialogOpen: Boolean = false,
-    val currentBankPriceText: String = "0.0",
+    val bankPrice: Double = 0.0,
     val purchaseToDelete: GoldPurchaseEntity? = null, // Если не null — показываем диалог
     val isDeleteDialogVisible: Boolean = false,
     val nbrbPriceText: String = "0.00",

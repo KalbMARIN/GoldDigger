@@ -1,0 +1,41 @@
+package com.practicum.golddigger.presentation.viewmodel
+
+import com.practicum.golddigger.data.local.GoldPurchaseEntity
+import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.repository.GoldRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+
+class FakeGoldRepository(
+    private val marketPricesError: Exception? = null,
+) : GoldRepository {
+
+    val bankPrices: Map<MetalType, MutableStateFlow<Double>> =
+        MetalType.entries.associateWith { MutableStateFlow(0.0) }
+
+    val savedBankPrices = mutableListOf<Pair<MetalType, Double>>()
+
+    override fun getAllPurchases(): Flow<List<GoldPurchaseEntity>> = flowOf(emptyList())
+
+    override suspend fun insertPurchase(purchase: GoldPurchaseEntity) = Unit
+
+    override suspend fun deletePurchase(purchase: GoldPurchaseEntity) = Unit
+
+    override fun getBankPrice(metalType: MetalType): Flow<Double> = bankPrices.getValue(metalType)
+
+    override suspend fun saveBankPrice(metalType: MetalType, price: Double) {
+        savedBankPrices += metalType to price
+        bankPrices.getValue(metalType).value = price
+    }
+
+    override suspend fun getMarketPrices(
+        metalId: Int,
+        startDate: String,
+        endDate: String,
+    ): List<NbRbPriceResponse> {
+        marketPricesError?.let { throw it }
+        return emptyList()
+    }
+}

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.model.formatRate
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 
@@ -99,7 +100,7 @@ fun PriceCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         CurrencyText(
-                            amount = "${state.currentBankPriceText} BYN",
+                            amount = "${formatRate(state.bankPrice)} BYN",
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary

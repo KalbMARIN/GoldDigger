@@ -21,6 +21,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.model.rateInputText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +53,8 @@ fun PriceSheet(
             containerColor = Color.Black,
             dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
         ) {
+            var rateText by rememberSaveable { mutableStateOf(rateInputText(state.bankPrice)) }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -66,8 +73,8 @@ fun PriceSheet(
                 )
 
                 CustomInputField(
-                    value = state.currentBankPriceText,
-                    onValueChange = { onAction(GoldAction.UpdateCurrentBankPrice(it)) },
+                    value = rateText,
+                    onValueChange = { rateText = it },
                     placeholder = "Price per 1g (BYN)"
                 )
 
@@ -75,7 +82,7 @@ fun PriceSheet(
 
 
                 Button(
-                    onClick = { onAction(GoldAction.ClosePriceDialog) },
+                    onClick = { onAction(GoldAction.SaveBankPrice(rateText)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
