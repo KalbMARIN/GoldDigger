@@ -4,17 +4,6 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                        nbrbPriceText = goldData?.let { String.format(&quot;%.2f&quot;, it.value) } ?: currentState.nbrbPriceText,"
-        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/practicum/golddigger/presentation/viewmodel/GoldViewModel.kt"
-            line="93"
-            column="57"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
         errorLine1="                    String.format(&quot;%.0f&quot;, priceValue),"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -241,27 +230,6 @@
             file="src/main/res/drawable/ic_silver_bar.xml"
             line="16"
             column="1"/>
-    </issue>
-
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/gold_bar.webp` in densityless folder">
-        <location
-            file="src/main/res/drawable/gold_bar.webp"/>
-    </issue>
-
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/platinum_bar.webp` in densityless folder">
-        <location
-            file="src/main/res/drawable/platinum_bar.webp"/>
-    </issue>
-
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/silver_bar.webp` in densityless folder">
-        <location
-            file="src/main/res/drawable/silver_bar.webp"/>
     </issue>
 
 </issues>
