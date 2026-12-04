@@ -58,18 +58,6 @@ fun AddGoldSheet(
     )
 
     val today = LocalDate.now()
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = state.date.toUtcMillis(),
-        yearRange = DatePickerDefaults.YearRange.first..today.year,
-        selectableDates = remember(today) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    isSelectablePurchaseDate(utcTimeMillis, today)
-
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
-            }
-        }
-    )
     val locale = LocalConfiguration.current.locales[0]
     val dateText = if (state.date == today) {
         stringResource(R.string.today)
@@ -165,6 +153,18 @@ fun AddGoldSheet(
     }
 
     if (state.isDatePickerOpen) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = state.date.toUtcMillis(),
+            yearRange = DatePickerDefaults.YearRange.first..today.year,
+            selectableDates = remember(today) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        isSelectablePurchaseDate(utcTimeMillis, today)
+
+                    override fun isSelectableYear(year: Int): Boolean = year <= today.year
+                }
+            }
+        )
         DatePickerDialog(
             onDismissRequest = { onAction(GoldAction.CloseDatePicker) },
             confirmButton = {
