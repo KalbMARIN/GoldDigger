@@ -39,6 +39,9 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     lint {
         baseline = file("lint-baseline.xml")
         disable += "NewerVersionAvailable"

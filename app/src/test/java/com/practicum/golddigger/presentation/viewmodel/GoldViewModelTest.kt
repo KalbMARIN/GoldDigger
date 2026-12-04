@@ -16,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class GoldViewModelTest {
 
@@ -39,9 +40,20 @@ class GoldViewModelTest {
                 assertFalse(awaitItem())
             }
     }
+
+    @Test
+    fun `failed market price request stops loading`() = runTest {
+        val repository = FakeGoldRepository(marketPricesError = IOException("No network"))
+
+        val viewModel = GoldViewModel(repository)
+
+        assertFalse(viewModel.state.value.isLoading)
+    }
 }
 
-private class FakeGoldRepository : GoldRepository {
+private class FakeGoldRepository(
+    private val marketPricesError: Exception? = null,
+) : GoldRepository {
 
     override fun getAllPurchases(): Flow<List<GoldPurchaseEntity>> = flowOf(emptyList())
 
@@ -57,5 +69,8 @@ private class FakeGoldRepository : GoldRepository {
         metalId: Int,
         startDate: String,
         endDate: String,
-    ): List<NbRbPriceResponse> = emptyList()
+    ): List<NbRbPriceResponse> {
+        marketPricesError?.let { throw it }
+        return emptyList()
+    }
 }
