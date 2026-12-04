@@ -9,4 +9,10 @@
     <string name="nbrb_rate_label">Current rate (NBRB, BYN)</string>
     <string name="bank_buyback_rate">Bank buyback rate</string>
     <string name="buyback_rate_today">Buyback rate today</string>
+    <string name="error_network">No connection. Check the internet and try again</string>
+    <string name="error_server">NBRB service is unavailable, try later</string>
+    <string name="error_no_data">NBRB has no rate for these dates</string>
+    <string name="error_storage">Could not save data on the device</string>
+    <string name="error_invalid_input">Check the entered values</string>
+    <string name="error_unknown">Something went wrong</string>
 </resources>

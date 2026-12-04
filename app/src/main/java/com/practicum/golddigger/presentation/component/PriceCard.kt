@@ -38,7 +38,6 @@ import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
-import java.math.BigDecimal
 
 @Composable
 fun PriceCard(
@@ -86,7 +85,7 @@ fun PriceCard(
                         )
 
                         CurrencyText(
-                            amount = state.nbrbPrice?.let { formats.money(BigDecimal.valueOf(it)) } ?: NO_VALUE,
+                            amount = state.nbrbRate?.let(formats::money) ?: NO_VALUE,
                             currency = CURRENCY_BYN,
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
@@ -107,10 +106,7 @@ fun PriceCard(
                             style = MaterialTheme.typography.labelSmall
                         )
                         CurrencyText(
-                            amount = state.bankPrice
-                                .takeIf { it > 0.0 }
-                                ?.let { formats.money(BigDecimal.valueOf(it)) }
-                                ?: NO_VALUE,
+                            amount = state.bankRate?.let(formats::money) ?: NO_VALUE,
                             currency = CURRENCY_BYN,
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,

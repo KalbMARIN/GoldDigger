@@ -10,7 +10,7 @@ private const val MILLIS_PER_DAY = 86_400_000L
 internal fun LocalDate.toUtcMillis(): Long =
     atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-fun purchaseMillisToLocalDate(millis: Long): LocalDate {
+internal fun purchaseMillisToLocalDate(millis: Long): LocalDate {
     val zone = if (millis % MILLIS_PER_DAY == 0L) ZoneOffset.UTC else ZoneId.systemDefault()
     return Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 }

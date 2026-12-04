@@ -1,7 +1,7 @@
 package com.practicum.golddigger.presentation.model
 
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.Purchase
 
 sealed interface GoldAction {
     data object OpenAddSheet : GoldAction
@@ -12,7 +12,7 @@ sealed interface GoldAction {
     data object OpenPriceDialog : GoldAction
     data object ClosePriceDialog : GoldAction
     data class SaveBankPrice(val text: String) : GoldAction
-    data class DeletePurchase(val purchase: GoldPurchaseEntity) : GoldAction
+    data class RequestDelete(val purchase: Purchase) : GoldAction
     data object OpenDatePicker : GoldAction
     data object CloseDatePicker : GoldAction
     data class OnDateSelected(val timestamp: Long?) : GoldAction

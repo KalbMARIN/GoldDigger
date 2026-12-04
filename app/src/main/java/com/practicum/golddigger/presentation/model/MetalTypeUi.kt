@@ -8,6 +8,3 @@ val MetalType.label: String
         MetalType.SILVER -> "Silver"
         MetalType.PLATINUM -> "Platinum"
     }
-
-internal val MetalType.id: Int
-    get() = ordinal

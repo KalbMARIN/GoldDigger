@@ -3,8 +3,12 @@ package com.practicum.golddigger.presentation.viewmodel
 import app.cash.turbine.test
 import com.practicum.golddigger.MainDispatcherRule
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.presentation.model.id
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.portfolio.RateSource
+import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.GoldEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -15,11 +19,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import com.practicum.golddigger.data.mapper.toApiString
-import com.practicum.golddigger.presentation.format.toUtcMillis
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.domain.portfolio.RateSource
-import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -30,7 +29,7 @@ class GoldViewModelTest {
 
     @Test
     fun `add sheet opens and closes on actions`() = runTest {
-        val viewModel = GoldViewModel(FakeGoldRepository())
+        val viewModel = FakeUseCases().createViewModel()
 
         viewModel.state
             .map { it.addSheet.isSheetVisible }
@@ -48,52 +47,52 @@ class GoldViewModelTest {
 
     @Test
     fun `failed market price request stops loading`() = runTest {
-        val repository = FakeGoldRepository(marketPricesError = IOException("No network"))
+        val fakes = FakeUseCases().apply { refreshMarketRate.failure = DomainError.Network }
 
-        val viewModel = GoldViewModel(repository)
+        val viewModel = fakes.createViewModel()
 
         assertFalse(viewModel.state.value.isPriceLoading)
     }
 
     @Test
     fun `bank price from storage reaches state as number`() = runTest {
-        val repository = FakeGoldRepository()
-        repository.bankPrices.getValue(MetalType.GOLD).value = 10_000_000.0
+        val fakes = FakeUseCases()
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("10000000"))
 
-        val viewModel = GoldViewModel(repository)
+        val viewModel = fakes.createViewModel()
 
-        assertEquals(10_000_000.0, viewModel.state.value.bankPrice, 0.0)
+        assertEquals(BigDecimal("10000000"), viewModel.state.value.bankRate)
     }
 
     @Test
     fun `save bank price parses comma and closes dialog`() = runTest {
-        val repository = FakeGoldRepository()
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases()
+        val viewModel = fakes.createViewModel()
         viewModel.onAction(GoldAction.OpenPriceDialog)
 
         viewModel.onAction(GoldAction.SaveBankPrice("12,5"))
 
-        assertEquals(listOf(MetalType.GOLD to 12.5), repository.savedBankPrices)
-        assertEquals(12.5, viewModel.state.value.bankPrice, 0.0)
+        assertEquals(listOf(MetalType.GOLD to BigDecimal("12.5")), fakes.saveBankRate.saved)
+        assertEquals(BigDecimal("12.5"), viewModel.state.value.bankRate)
         assertFalse(viewModel.state.value.isPriceDialogOpen)
     }
 
     @Test
     fun `empty bank price clears saved rate`() = runTest {
-        val repository = FakeGoldRepository()
-        repository.bankPrices.getValue(MetalType.GOLD).value = 250.0
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases()
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("250"))
+        val viewModel = fakes.createViewModel()
 
         viewModel.onAction(GoldAction.SaveBankPrice(" "))
 
-        assertEquals(listOf(MetalType.GOLD to 0.0), repository.savedBankPrices)
-        assertEquals(0.0, viewModel.state.value.bankPrice, 0.0)
+        assertEquals(listOf(MetalType.GOLD to null), fakes.saveBankRate.saved)
+        assertNull(viewModel.state.value.bankRate)
     }
 
     @Test
     fun `invalid bank price is not saved and dialog stays open`() = runTest {
-        val repository = FakeGoldRepository()
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases()
+        val viewModel = fakes.createViewModel()
         viewModel.onAction(GoldAction.OpenPriceDialog)
 
         viewModel.onAction(GoldAction.SaveBankPrice("12,5,1"))
@@ -102,44 +101,60 @@ class GoldViewModelTest {
         viewModel.onAction(GoldAction.SaveBankPrice("Infinity"))
         viewModel.onAction(GoldAction.SaveBankPrice("12f"))
 
-        assertTrue(repository.savedBankPrices.isEmpty())
+        assertTrue(fakes.saveBankRate.saved.isEmpty())
         assertTrue(viewModel.state.value.isPriceDialogOpen)
     }
 
     @Test
     fun `bank price is saved for selected metal`() = runTest {
-        val repository = FakeGoldRepository()
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases()
+        val viewModel = fakes.createViewModel()
         viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
 
         viewModel.onAction(GoldAction.SaveBankPrice("3.1"))
 
-        assertEquals(listOf(MetalType.SILVER to 3.1), repository.savedBankPrices)
-        assertEquals(3.1, viewModel.state.value.bankPrice, 0.0)
+        assertEquals(listOf(MetalType.SILVER to BigDecimal("3.1")), fakes.saveBankRate.saved)
+        assertEquals(BigDecimal("3.1"), viewModel.state.value.bankRate)
+    }
+
+    @Test
+    fun `failed bank price save shows storage error`() = runTest {
+        val fakes = FakeUseCases().apply { saveBankRate.failure = DomainError.Storage }
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.SaveBankPrice("12.5"))
+
+            assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
+        }
     }
 
     @Test
     fun `double save inserts purchase once`() = runTest {
-        val repository = FakeGoldRepository().apply { insertGate = CompletableDeferred() }
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases().apply { addPurchase.gate = CompletableDeferred() }
+        val viewModel = fakes.createViewModel()
         viewModel.fillAddSheet(weight = "10", price = "250,5")
 
         viewModel.onAction(GoldAction.SavePurchase)
         viewModel.onAction(GoldAction.SavePurchase)
-        repository.insertGate?.complete(Unit)
+        fakes.addPurchase.gate?.complete(Unit)
 
-        assertEquals(1, repository.insertedPurchases.size)
+        assertEquals(
+            listOf(AddedPurchase(MetalType.GOLD, BigDecimal("10"), BigDecimal("250.5"), TODAY)),
+            fakes.addPurchase.added,
+        )
         val sheet = viewModel.state.value.addSheet
         assertFalse(sheet.isSheetVisible)
         assertFalse(sheet.isSaving)
         assertEquals("", sheet.weight)
         assertEquals("", sheet.price)
+        assertEquals(TODAY, sheet.date)
     }
 
     @Test
     fun `save button disabled while saving`() = runTest {
-        val repository = FakeGoldRepository().apply { insertGate = CompletableDeferred() }
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases().apply { addPurchase.gate = CompletableDeferred() }
+        val viewModel = fakes.createViewModel()
         viewModel.fillAddSheet(weight = "10", price = "250")
 
         viewModel.onAction(GoldAction.SavePurchase)
@@ -150,8 +165,8 @@ class GoldViewModelTest {
 
     @Test
     fun `failed insert keeps form and allows retry`() = runTest {
-        val repository = FakeGoldRepository().apply { insertError = IOException("Disk full") }
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases().apply { addPurchase.failure = DomainError.Storage }
+        val viewModel = fakes.createViewModel()
         viewModel.fillAddSheet(weight = "10", price = "250")
 
         viewModel.onAction(GoldAction.SavePurchase)
@@ -163,126 +178,190 @@ class GoldViewModelTest {
     }
 
     @Test
+    fun `failed insert shows storage error and keeps form`() = runTest {
+        val fakes = FakeUseCases().apply { addPurchase.failure = DomainError.Storage }
+        val viewModel = fakes.createViewModel()
+        viewModel.fillAddSheet(weight = "10", price = "250")
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.SavePurchase)
+
+            assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
+        }
+        val sheet = viewModel.state.value.addSheet
+        assertTrue(sheet.isSheetVisible)
+        assertEquals("250", sheet.price)
+        assertFalse(sheet.isSaving)
+    }
+
+    @Test
     fun `price of previous metal is cleared on metal switch`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
-        repository.marketPriceCalls.single().respond(200.0)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        fakes.refreshMarketRate.calls.single().respond("200.0")
 
         viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
 
-        assertNull(viewModel.state.value.nbrbPrice)
+        assertNull(viewModel.state.value.nbrbRate)
     }
 
     @Test
     fun `selecting current metal keeps loaded price`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
-        repository.marketPriceCalls.single().respond(200.0)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        fakes.refreshMarketRate.calls.single().respond("200.0")
 
         viewModel.onAction(GoldAction.SelectMetal(MetalType.GOLD))
 
-        assertEquals(200.0, viewModel.state.value.nbrbPrice!!, 0.0)
+        assertEquals(BigDecimal("200.0"), viewModel.state.value.nbrbRate)
+        assertEquals(1, fakes.refreshMarketRate.calls.size)
     }
 
     @Test
     fun `price loading stays on until latest request finishes`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
         viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
-        val (goldCall, silverCall) = repository.marketPriceCalls
+        val (goldCall, silverCall) = fakes.refreshMarketRate.calls
 
-        goldCall.respond(200.0)
+        goldCall.respond("200.0")
         assertTrue(viewModel.state.value.isPriceLoading)
 
-        silverCall.respond(3.0)
+        silverCall.respond("3.0")
         assertFalse(viewModel.state.value.isPriceLoading)
-        assertEquals(3.0, viewModel.state.value.nbrbPrice!!, 0.0)
+        assertEquals(BigDecimal("3.0"), viewModel.state.value.nbrbRate)
     }
 
     @Test
     fun `manual refresh cancels previous request`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
 
         viewModel.onAction(GoldAction.RefreshPrices)
 
-        val (initialCall, refreshCall) = repository.marketPriceCalls
+        val (initialCall, refreshCall) = fakes.refreshMarketRate.calls
         assertTrue(initialCall.cancelled)
         assertFalse(refreshCall.cancelled)
     }
 
     @Test
     fun `refresh opens price dialog after load`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
 
         viewModel.onAction(GoldAction.RefreshPrices)
         assertFalse(viewModel.state.value.isPriceDialogOpen)
 
-        repository.marketPriceCalls.last().respond(210.0)
+        fakes.refreshMarketRate.calls.last().respond("210.0")
         assertTrue(viewModel.state.value.isPriceDialogOpen)
-        assertEquals(210.0, viewModel.state.value.nbrbPrice!!, 0.0)
+        assertEquals(BigDecimal("210.0"), viewModel.state.value.nbrbRate)
+    }
+
+    @Test
+    fun `failed refresh shows network error`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            fakes.refreshMarketRate.calls.single().fail(DomainError.Network)
+
+            assertEquals(GoldEvent.ShowError(DomainError.Network), awaitItem())
+        }
+        assertFalse(viewModel.state.value.isPriceLoading)
+        assertNull(viewModel.state.value.nbrbRate)
+    }
+
+    @Test
+    fun `cancelled refresh does not show error`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.RefreshPrices)
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+            fakes.refreshMarketRate.calls.last().respond("3.0")
+
+            expectNoEvents()
+        }
+        assertTrue(fakes.refreshMarketRate.calls.dropLast(1).all { it.cancelled })
     }
 
     @Test
     fun `stale history of previous metal is ignored`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
         viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
 
         viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
-        val (silverCalls, goldCalls) = repository.marketPriceCalls
-            .partition { it.metalId == MetalType.SILVER.id }
-        silverCalls.forEach { it.respond(3.0, 3.1) }
-        goldCalls.forEach { it.respond(200.0, 201.0) }
+        val (silverCalls, goldCalls) = fakes.getPriceHistory.calls
+            .partition { it.metal == MetalType.SILVER }
+        silverCalls.forEach { it.respond("3.0", "3.1") }
+        goldCalls.forEach { it.respond("200.0", "201.0") }
 
-        val history = viewModel.state.value.marketHistory
-        assertEquals(listOf(3.0, 3.1), history.map { it.value })
+        val history = viewModel.state.value.priceHistory
+        assertEquals(listOf(BigDecimal("3.0"), BigDecimal("3.1")), history.map { it.pricePerGram })
+        assertTrue(goldCalls.isNotEmpty())
         assertTrue(goldCalls.all { it.cancelled })
     }
 
     @Test
-    fun `picked date is stored as utc midnight of that day`() = runTest {
-        val repository = FakeGoldRepository()
-        val viewModel = GoldViewModel(repository)
+    fun `history reloads when first purchase date changes in graph view`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        val older = LocalDate.of(2026, 10, 1)
+        fakes.source.purchases.getValue(MetalType.GOLD).value =
+            listOf(goldPurchase(weight = "10", price = "200", date = older))
+
+        val calls = fakes.getPriceHistory.calls
+        assertEquals(listOf(null, older), calls.map { it.firstPurchaseDate })
+        assertTrue(calls.first().cancelled)
+        assertTrue(viewModel.state.value.isHistoryLoading)
+    }
+
+    @Test
+    fun `picked date is saved as that day`() = runTest {
+        val fakes = FakeUseCases()
+        val viewModel = fakes.createViewModel()
         val day = LocalDate.of(2024, 3, 1)
         viewModel.fillAddSheet(weight = "10", price = "250")
 
         viewModel.onAction(GoldAction.OnDateSelected(day.toUtcMillis()))
         viewModel.onAction(GoldAction.SavePurchase)
 
-        assertEquals(day.toUtcMillis(), repository.insertedPurchases.single().date)
+        assertEquals(day, fakes.addPurchase.added.single().date)
     }
 
     @Test
     fun `future date is ignored`() = runTest {
-        val viewModel = GoldViewModel(FakeGoldRepository())
+        val viewModel = FakeUseCases().createViewModel()
         val before = viewModel.state.value.addSheet.date
 
-        viewModel.onAction(GoldAction.OnDateSelected(LocalDate.now().plusDays(2).toUtcMillis()))
+        viewModel.onAction(GoldAction.OnDateSelected(TODAY.plusDays(1).toUtcMillis()))
 
+        assertEquals(TODAY, before)
         assertEquals(before, viewModel.state.value.addSheet.date)
     }
 
     @Test
-    fun `market price request uses iso dates`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
+    fun `market price is refreshed for selected metal on start`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
 
-        GoldViewModel(repository)
+        val viewModel = fakes.createViewModel()
 
-        val call = repository.marketPriceCalls.single()
-        assertEquals(LocalDate.now().toApiString(), call.endDate)
-        assertEquals(LocalDate.now().minusDays(5).toApiString(), call.startDate)
+        assertEquals(listOf(MetalType.GOLD), fakes.refreshMarketRate.calls.map { it.metal })
+        assertTrue(viewModel.state.value.isPriceLoading)
     }
 
     @Test
     fun `summary values portfolio by bank rate before nbrb`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
-        repository.bankPrices.getValue(MetalType.GOLD).value = 250.0
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(goldPurchase(weight = "10", price = "200"))
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("250"))
+        val viewModel = fakes.createViewModel()
 
-        repository.marketPriceCalls.single().respond(210.0)
+        fakes.refreshMarketRate.calls.single().respond("210.0")
 
         val summary = viewModel.state.value.summary
         assertEquals(RateSource.BANK_BUYBACK, summary.rateSource)
@@ -291,11 +370,11 @@ class GoldViewModelTest {
 
     @Test
     fun `summary falls back to nbrb rate`() = runTest {
-        val repository = FakeGoldRepository(holdMarketPrices = true)
-        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases(holdRequests = true)
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(goldPurchase(weight = "10", price = "200"))
+        val viewModel = fakes.createViewModel()
 
-        repository.marketPriceCalls.single().respond(210.0)
+        fakes.refreshMarketRate.calls.single().respond("210.0")
 
         val summary = viewModel.state.value.summary
         assertEquals(RateSource.NBRB, summary.rateSource)
@@ -304,20 +383,85 @@ class GoldViewModelTest {
 
     @Test
     fun `summary without any rate has no worth`() = runTest {
-        val repository = FakeGoldRepository()
-        repository.purchases.value = listOf(goldPurchase(weight = 10.0, price = 200.0))
-        val viewModel = GoldViewModel(repository)
+        val fakes = FakeUseCases()
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(goldPurchase(weight = "10", price = "200"))
+        val viewModel = fakes.createViewModel()
 
         val summary = viewModel.state.value.summary
         assertNull(summary.currentWorth)
         assertEquals(0, BigDecimal("2000").compareTo(summary.totalInvested))
     }
 
-    private fun goldPurchase(weight: Double, price: Double) = GoldPurchaseEntity(
-        weight = weight,
-        priceAtBuy = price,
-        date = 0L,
-        metalType = MetalType.GOLD,
+    @Test
+    fun `purchases of selected metal reach state`() = runTest {
+        val fakes = FakeUseCases()
+        val older = goldPurchase(weight = "1", price = "200", date = LocalDate.of(2026, 1, 10), id = 1)
+        val newer = goldPurchase(weight = "2", price = "210", date = LocalDate.of(2026, 2, 10), id = 2)
+        val silver = Purchase(
+            id = 3,
+            metal = MetalType.SILVER,
+            weightGrams = BigDecimal("100"),
+            pricePerGram = BigDecimal("3"),
+            date = LocalDate.of(2026, 3, 1),
+        )
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(older, newer)
+        fakes.source.purchases.getValue(MetalType.SILVER).value = listOf(silver)
+        val viewModel = fakes.createViewModel()
+
+        assertEquals(listOf(newer, older), viewModel.state.value.purchases)
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+        assertEquals(listOf(silver), viewModel.state.value.purchases)
+    }
+
+    @Test
+    fun `confirm delete removes purchase and closes dialog`() = runTest {
+        val fakes = FakeUseCases()
+        val purchase = goldPurchase(weight = "10", price = "200")
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(GoldAction.RequestDelete(purchase))
+        assertEquals(purchase, viewModel.state.value.purchaseToDelete)
+        assertTrue(viewModel.state.value.isDeleteDialogVisible)
+
+        viewModel.onAction(GoldAction.ConfirmDelete)
+
+        assertEquals(listOf(purchase), fakes.deletePurchase.deleted)
+        assertTrue(viewModel.state.value.purchases.isEmpty())
+        assertNull(viewModel.state.value.purchaseToDelete)
+        assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    }
+
+    @Test
+    fun `failed delete shows error`() = runTest {
+        val fakes = FakeUseCases().apply { deletePurchase.failure = DomainError.Storage }
+        val purchase = goldPurchase(weight = "10", price = "200")
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.RequestDelete(purchase))
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.ConfirmDelete)
+
+            assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
+        }
+        assertEquals(listOf(purchase), viewModel.state.value.purchases)
+        assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    }
+
+    private fun goldPurchase(
+        weight: String,
+        price: String,
+        date: LocalDate = LocalDate.of(2026, 1, 1),
+        id: Int = 1,
+    ) = Purchase(
+        id = id,
+        metal = MetalType.GOLD,
+        weightGrams = BigDecimal(weight),
+        pricePerGram = BigDecimal(price),
+        date = date,
     )
 
     private fun GoldViewModel.fillAddSheet(weight: String, price: String) {

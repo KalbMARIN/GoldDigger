@@ -15,7 +15,7 @@ val MetalType.nbrbId: Int
         MetalType.PLATINUM -> 2
     }
 
-fun LocalDate.toApiString(): String = format(DateTimeFormatter.ISO_LOCAL_DATE)
+internal fun LocalDate.toApiString(): String = format(DateTimeFormatter.ISO_LOCAL_DATE)
 
 fun List<NbRbPriceResponse>.toPricePoints(metal: MetalType): List<PricePoint> =
     mapNotNull { item ->

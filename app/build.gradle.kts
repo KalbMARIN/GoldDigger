@@ -27,12 +27,13 @@ android {
         buildConfig = true
         compose = true
     }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
     lint {
         baseline = file("lint-baseline.xml")
     }
+}
+
+composeCompiler {
+    stabilityConfigurationFiles.add(project.layout.projectDirectory.file("compose-stability.conf"))
 }
 
 dependencies {
@@ -57,8 +58,6 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)

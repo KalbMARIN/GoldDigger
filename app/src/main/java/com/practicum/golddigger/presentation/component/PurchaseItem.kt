@@ -23,25 +23,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.mapper.purchaseMillisToLocalDate
+import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
-import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun PurchaseItem(
-    purchase: GoldPurchaseEntity,
+    purchase: Purchase,
     onLongClick: () -> Unit
 ) {
 
     val locale = LocalConfiguration.current.locales[0]
     val formats = rememberNumberFormats()
-    val weight = BigDecimal.valueOf(purchase.weight)
-    val pricePerGram = BigDecimal.valueOf(purchase.priceAtBuy)
+    val weight = purchase.weightGrams
+    val pricePerGram = purchase.pricePerGram
 
     val borderBrush = Brush.linearGradient(
         colors = listOf(Gray500, Gray300),
@@ -70,8 +68,7 @@ fun PurchaseItem(
             Column {
                 Text(
                     text = remember(purchase.date, locale) {
-                        purchaseMillisToLocalDate(purchase.date)
-                            .format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
+                        purchase.date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
                     },
                     color = MaterialTheme.colorScheme.onSurface, // Твой TextSecondary
                     style = MaterialTheme.typography.labelMedium

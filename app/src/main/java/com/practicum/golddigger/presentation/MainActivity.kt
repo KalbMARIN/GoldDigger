@@ -25,20 +25,28 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.domain.repository.MarketPrice
+import androidx.lifecycle.repeatOnLifecycle
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.component.AddGoldSheet
 import com.practicum.golddigger.presentation.component.DeleteConfirmationDialog
 import com.practicum.golddigger.presentation.component.EmptyState
@@ -50,6 +58,8 @@ import com.practicum.golddigger.presentation.component.PurchaseItem
 import com.practicum.golddigger.presentation.component.PurchasesHeader
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.model.GoldEvent
+import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.screen.SummaryCard
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
@@ -69,15 +79,29 @@ class MainActivity : ComponentActivity() {
             GoldDiggerTheme {
                 val viewModel: GoldViewModel = hiltViewModel()
                 val uiState by viewModel.state.collectAsStateWithLifecycle()
-                val purchases by viewModel.allPurchases.collectAsStateWithLifecycle()
-                val currentMetalPurchases =
-                    purchases.filter { it.metalType == uiState.selectedMetal }
+                val snackbarHostState = remember { SnackbarHostState() }
+                val resources = LocalResources.current
+                val lifecycleOwner = LocalLifecycleOwner.current
 
+                LaunchedEffect(viewModel, lifecycleOwner, resources) {
+                    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        viewModel.events.collect { event ->
+                            when (event) {
+                                is GoldEvent.ShowError -> {
+                                    val message = resources.getString(event.error.messageRes())
+                                    if (snackbarHostState.currentSnackbarData?.visuals?.message != message) {
+                                        snackbarHostState.showSnackbar(message)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background,
-
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { innerPadding ->
                     Column(
                         modifier = Modifier
@@ -94,9 +118,9 @@ class MainActivity : ComponentActivity() {
 
                         PortfolioContentSection(
                             isGraphView = uiState.isGraphView,
-                            marketHistory = uiState.marketHistory,
+                            priceHistory = uiState.priceHistory,
                             selectedMetal = uiState.selectedMetal,
-                            currentMetalPurchases = currentMetalPurchases,
+                            currentMetalPurchases = uiState.purchases,
                             onAction = viewModel::onAction
                         )
                     }
@@ -166,15 +190,15 @@ fun PortfolioHeaderSection(
 @Composable
 fun PortfolioContentSection(
     isGraphView: Boolean,
-    marketHistory: List<MarketPrice>,
+    priceHistory: List<PricePoint>,
     selectedMetal: MetalType,
-    currentMetalPurchases: List<GoldPurchaseEntity>,
+    currentMetalPurchases: List<Purchase>,
     onAction: (GoldAction) -> Unit
 ) {
     if (isGraphView) {
         PriceGraph(
-            marketHistory = marketHistory,
-            userPurchases = currentMetalPurchases
+            priceHistory = priceHistory,
+            purchases = currentMetalPurchases
         )
     } else {
         if (currentMetalPurchases.isEmpty()) {
@@ -187,7 +211,7 @@ fun PortfolioContentSection(
                 items(currentMetalPurchases, key = { it.id }) { purchase ->
                     PurchaseItem(
                         purchase = purchase,
-                        onLongClick = { onAction(GoldAction.DeletePurchase(purchase)) }
+                        onLongClick = { onAction(GoldAction.RequestDelete(purchase)) }
                     )
                 }
             }

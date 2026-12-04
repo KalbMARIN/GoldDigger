@@ -1,9 +1,9 @@
 package com.practicum.golddigger.presentation.model
 
 import androidx.compose.runtime.Immutable
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.portfolio.RateSource
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -43,19 +43,20 @@ data class AddGoldState(
             priceInput is AmountInput.Valid
 }
 
-// Единое состояние всего экрана (задел на будущее)
 @Immutable
 data class GoldDiggerState(
     val selectedMetal: MetalType = MetalType.GOLD,
+    val purchases: List<Purchase> = emptyList(),
     val summary: GoldSummaryUi = GoldSummaryUi(),
+    val bankRate: BigDecimal? = null,
+    val nbrbRate: BigDecimal? = null,
     val addSheet: AddGoldState = AddGoldState(),
     val isPriceDialogOpen: Boolean = false,
-    val bankPrice: Double = 0.0,
-    val purchaseToDelete: GoldPurchaseEntity? = null, // Если не null — показываем диалог
-    val isDeleteDialogVisible: Boolean = false,
-    val nbrbPrice: Double? = null,
+    val purchaseToDelete: Purchase? = null,
     val isPriceLoading: Boolean = false,
     val isHistoryLoading: Boolean = false,
-    val isGraphView: Boolean = false, // false - список (справа), true - график (слева)
-    val marketHistory: List<MarketPrice> = emptyList()
-)
+    val isGraphView: Boolean = false,
+    val priceHistory: List<PricePoint> = emptyList(),
+) {
+    val isDeleteDialogVisible: Boolean get() = purchaseToDelete != null
+}

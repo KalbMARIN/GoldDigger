@@ -1,0 +1,221 @@
+package com.practicum.golddigger.presentation.viewmodel
+
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.Portfolio
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.model.RateQuotes
+import com.practicum.golddigger.domain.portfolio.Holding
+import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
+import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.domain.result.Outcome
+import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
+import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
+import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+val TODAY: LocalDate = LocalDate.of(2026, 12, 4)
+
+val fixedClock: Clock = Clock.fixed(TODAY.atTime(10, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+
+class FakePortfolioSource {
+
+    val purchases: Map<MetalType, MutableStateFlow<List<Purchase>>> =
+        MetalType.entries.associateWith { MutableStateFlow(emptyList()) }
+
+    val quotes: Map<MetalType, MutableStateFlow<RateQuotes>> =
+        MetalType.entries.associateWith { MutableStateFlow(RateQuotes(bankBuyback = null, nbrb = null)) }
+
+    fun setBankRate(metal: MetalType, rate: BigDecimal?) {
+        quotes.getValue(metal).update { it.copy(bankBuyback = rate) }
+    }
+
+    fun setNbrbRate(metal: MetalType, rate: BigDecimal?) {
+        quotes.getValue(metal).update { it.copy(nbrb = rate) }
+    }
+}
+
+class FakeObservePortfolio(private val source: FakePortfolioSource) : ObservePortfolioUseCase {
+
+    override fun invoke(metal: MetalType): Flow<Portfolio> =
+        combine(source.purchases.getValue(metal), source.quotes.getValue(metal)) { purchases, quotes ->
+            val newestFirst = purchases.sortedByDescending { it.date }
+            Portfolio(
+                metal = metal,
+                purchases = newestFirst,
+                quotes = quotes,
+                summary = PortfolioCalculator.summarize(
+                    holdings = newestFirst.map { Holding(it.weightGrams, it.pricePerGram) },
+                    bankBuyback = quotes.bankBuyback,
+                    nbrb = quotes.nbrb,
+                ),
+            )
+        }
+}
+
+class FakeRefreshMarketRate(
+    private val source: FakePortfolioSource,
+    private val hold: Boolean,
+) : RefreshMarketRateUseCase {
+
+    val calls = mutableListOf<RefreshCall>()
+    var failure: DomainError? = null
+
+    override suspend fun invoke(metal: MetalType): Outcome<Unit> {
+        val call = RefreshCall(metal, source)
+        calls += call
+        if (!hold) return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(Unit)
+        try {
+            return call.response.await()
+        } catch (e: CancellationException) {
+            call.cancelled = true
+            throw e
+        }
+    }
+}
+
+class RefreshCall(
+    val metal: MetalType,
+    private val source: FakePortfolioSource,
+) {
+    val response = CompletableDeferred<Outcome<Unit>>()
+    var cancelled = false
+
+    fun respond(rate: String) {
+        if (!cancelled) source.setNbrbRate(metal, BigDecimal(rate))
+        response.complete(Outcome.Success(Unit))
+    }
+
+    fun fail(error: DomainError) {
+        response.complete(Outcome.Failure(error))
+    }
+}
+
+class FakeGetPriceHistory(private val hold: Boolean) : GetPriceHistoryUseCase {
+
+    val calls = mutableListOf<HistoryCall>()
+
+    override suspend fun invoke(metal: MetalType, firstPurchaseDate: LocalDate?): Outcome<List<PricePoint>> {
+        val call = HistoryCall(metal, firstPurchaseDate)
+        calls += call
+        if (!hold) return Outcome.Success(emptyList())
+        try {
+            return call.response.await()
+        } catch (e: CancellationException) {
+            call.cancelled = true
+            throw e
+        }
+    }
+}
+
+class HistoryCall(
+    val metal: MetalType,
+    val firstPurchaseDate: LocalDate?,
+) {
+    val response = CompletableDeferred<Outcome<List<PricePoint>>>()
+    var cancelled = false
+
+    fun respond(vararg prices: String) {
+        response.complete(
+            Outcome.Success(
+                prices.mapIndexed { index, price ->
+                    PricePoint(TODAY.minusDays((prices.size - 1 - index).toLong()), BigDecimal(price))
+                },
+            ),
+        )
+    }
+}
+
+data class AddedPurchase(
+    val metal: MetalType,
+    val weightGrams: BigDecimal,
+    val pricePerGram: BigDecimal,
+    val date: LocalDate,
+)
+
+class FakeAddPurchase(private val source: FakePortfolioSource) : AddPurchaseUseCase {
+
+    val added = mutableListOf<AddedPurchase>()
+    var gate: CompletableDeferred<Unit>? = null
+    var failure: DomainError? = null
+
+    override suspend fun invoke(
+        metal: MetalType,
+        weightGrams: BigDecimal,
+        pricePerGram: BigDecimal,
+        date: LocalDate,
+    ): Outcome<Unit> {
+        gate?.await()
+        failure?.let { return Outcome.Failure(it) }
+        added += AddedPurchase(metal, weightGrams, pricePerGram, date)
+        source.purchases.getValue(metal).update {
+            it + Purchase(
+                id = it.size + 1,
+                metal = metal,
+                weightGrams = weightGrams,
+                pricePerGram = pricePerGram,
+                date = date,
+            )
+        }
+        return Outcome.Success(Unit)
+    }
+}
+
+class FakeDeletePurchase(private val source: FakePortfolioSource) : DeletePurchaseUseCase {
+
+    val deleted = mutableListOf<Purchase>()
+    var failure: DomainError? = null
+
+    override suspend fun invoke(purchase: Purchase): Outcome<Unit> {
+        failure?.let { return Outcome.Failure(it) }
+        deleted += purchase
+        source.purchases.getValue(purchase.metal).update { it - purchase }
+        return Outcome.Success(Unit)
+    }
+}
+
+class FakeSaveBankRate(private val source: FakePortfolioSource) : SaveBankRateUseCase {
+
+    val saved = mutableListOf<Pair<MetalType, BigDecimal?>>()
+    var failure: DomainError? = null
+
+    override suspend fun invoke(metal: MetalType, rate: BigDecimal?): Outcome<Unit> {
+        failure?.let { return Outcome.Failure(it) }
+        saved += metal to rate
+        source.setBankRate(metal, rate)
+        return Outcome.Success(Unit)
+    }
+}
+
+class FakeUseCases(holdRequests: Boolean = false) {
+
+    val source = FakePortfolioSource()
+    val observePortfolio = FakeObservePortfolio(source)
+    val refreshMarketRate = FakeRefreshMarketRate(source, holdRequests)
+    val getPriceHistory = FakeGetPriceHistory(holdRequests)
+    val addPurchase = FakeAddPurchase(source)
+    val deletePurchase = FakeDeletePurchase(source)
+    val saveBankRate = FakeSaveBankRate(source)
+
+    fun createViewModel() = GoldViewModel(
+        observePortfolio = observePortfolio,
+        refreshMarketRate = refreshMarketRate,
+        getPriceHistory = getPriceHistory,
+        addPurchase = addPurchase,
+        deletePurchase = deletePurchase,
+        saveBankRate = saveBankRate,
+        clock = fixedClock,
+    )
+}

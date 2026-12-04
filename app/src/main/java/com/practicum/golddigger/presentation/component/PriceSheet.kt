@@ -57,7 +57,7 @@ fun PriceSheet(
             containerColor = Color.Black,
             dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
         ) {
-            var rateText by rememberSaveable { mutableStateOf(rateInputText(state.bankPrice)) }
+            var rateText by rememberSaveable { mutableStateOf(rateInputText(state.bankRate)) }
             val rateInvalid = parseAmountInput(rateText).isError
 
             Column(

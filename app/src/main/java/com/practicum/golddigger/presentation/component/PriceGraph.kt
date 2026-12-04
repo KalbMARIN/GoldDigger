@@ -29,8 +29,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.domain.repository.MarketPrice
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 import java.text.SimpleDateFormat
@@ -38,10 +39,12 @@ import java.util.Locale
 
 @Composable
 fun PriceGraph(
-    marketHistory: List<MarketPrice>,
-    userPurchases: List<GoldPurchaseEntity>,
+    priceHistory: List<PricePoint>,
+    purchases: List<Purchase>,
     modifier: Modifier = Modifier
 ) {
+    val marketHistory = remember(priceHistory) { priceHistory.map(PricePoint::toGraphPoint) }
+    val userPurchases = remember(purchases) { purchases.map(Purchase::toGraphPurchase) }
 
     if (marketHistory.isEmpty()) return
 
@@ -354,3 +357,11 @@ fun PriceGraph(
         }
     }
 }
+
+private data class GraphPoint(val date: String, val value: Double)
+
+private data class GraphPurchase(val date: Long, val priceAtBuy: Double)
+
+private fun PricePoint.toGraphPoint() = GraphPoint(date = date.toString(), value = pricePerGram.toDouble())
+
+private fun Purchase.toGraphPurchase() = GraphPurchase(date = date.toUtcMillis(), priceAtBuy = pricePerGram.toDouble())

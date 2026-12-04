@@ -1,303 +1,244 @@
 package com.practicum.golddigger.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.practicum.golddigger.data.local.GoldDao
-import com.practicum.golddigger.data.local.GoldPrefs
-import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.mapper.purchaseMillisToLocalDate
-import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.presentation.model.id
-import com.practicum.golddigger.domain.portfolio.Holding
-import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
-import com.practicum.golddigger.domain.repository.GoldRepository
+import com.practicum.golddigger.domain.model.Portfolio
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.domain.result.onFailure
+import com.practicum.golddigger.domain.result.onSuccess
+import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
+import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
+import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
-import com.practicum.golddigger.data.mapper.toApiString
-import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
-import com.practicum.golddigger.presentation.model.*
+import com.practicum.golddigger.presentation.model.AddGoldState
+import com.practicum.golddigger.presentation.model.AmountInput
+import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.model.GoldEvent
+import com.practicum.golddigger.presentation.model.GoldSummaryUi
+import com.practicum.golddigger.presentation.model.parseAmountInput
+import com.practicum.golddigger.presentation.model.toUi
+import com.practicum.golddigger.presentation.model.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class GoldViewModel @Inject constructor(
-    private val repository: GoldRepository
+    observePortfolio: ObservePortfolioUseCase,
+    private val refreshMarketRate: RefreshMarketRateUseCase,
+    private val getPriceHistory: GetPriceHistoryUseCase,
+    private val addPurchase: AddPurchaseUseCase,
+    private val deletePurchase: DeletePurchaseUseCase,
+    private val saveBankRate: SaveBankRateUseCase,
+    private val clock: Clock,
 ) : ViewModel() {
 
-    // Состояние всего экрана
-    private val _state = MutableStateFlow(GoldDiggerState())
-    val state = _state.asStateFlow()
+    private val selectedMetal = MutableStateFlow(MetalType.GOLD)
 
-    // Поток всех покупок из базы данных
-    val allPurchases = repository.getAllPurchases()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    private val flags = MutableStateFlow(ScreenFlags(addSheet = newAddSheet()))
 
-    private val _currentBankPrice = MutableStateFlow(0.0)
-
-    private val _selectedMetal = MutableStateFlow(MetalType.GOLD)
-
-    private val isGraphView = MutableStateFlow(false)
-
-    private val priceRefreshes = MutableStateFlow(0)
+    private val refreshTicks = MutableStateFlow(0)
 
     private var openPriceDialogAfterRefresh = false
 
-    init {
-        // Когда меняется _selectedMetal, мы переподключаемся к нужному ключу в Prefs
-        _selectedMetal.flatMapLatest { metal ->
-            repository.getBankPrice(metal)
-        }.onEach { savedPrice ->
-            _currentBankPrice.value = savedPrice
-            _state.update { it.copy(bankPrice = savedPrice) }
-        }.launchIn(viewModelScope)
+    private val eventChannel = Channel<GoldEvent>(Channel.BUFFERED)
+    val events: Flow<GoldEvent> = eventChannel.receiveAsFlow()
 
+    private val portfolio: StateFlow<Portfolio?> = selectedMetal
+        .flatMapLatest(observePortfolio::invoke)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val state: StateFlow<GoldDiggerState> =
+        combine(selectedMetal, portfolio, flags) { metal, portfolio, flags ->
+            val current = portfolio?.takeIf { it.metal == metal }
+            GoldDiggerState(
+                selectedMetal = metal,
+                purchases = current?.purchases.orEmpty(),
+                summary = current?.summary?.toUi() ?: GoldSummaryUi(),
+                bankRate = current?.quotes?.bankBuyback,
+                nbrbRate = current?.quotes?.nbrb,
+                addSheet = flags.addSheet,
+                isPriceDialogOpen = flags.isPriceDialogOpen,
+                purchaseToDelete = flags.purchaseToDelete,
+                isPriceLoading = flags.isPriceLoading,
+                isHistoryLoading = flags.isHistoryLoading,
+                isGraphView = flags.isGraphView,
+                priceHistory = flags.priceHistory,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, GoldDiggerState())
+
+    init {
         viewModelScope.launch {
-            combine(_selectedMetal, priceRefreshes) { metal, _ -> metal }
-                .collectLatest { metal -> loadLatestPrice(metal) }
+            combine(selectedMetal, refreshTicks) { metal, _ -> metal }
+                .collectLatest(::refreshPrice)
         }
 
         viewModelScope.launch {
-            combine(_selectedMetal, isGraphView, allPurchases) { metal, graphView, purchases ->
-                if (graphView) {
-                    HistoryRequest(
-                        metal = metal,
-                        firstPurchaseDate = purchases
-                            .filter { it.metalType == metal }
-                            .minOfOrNull { it.date }
-                    )
-                } else {
-                    null
+            combine(selectedMetal, flags.map { it.isGraphView }, portfolio) { metal, isGraphView, portfolio ->
+                when {
+                    !isGraphView -> HistoryRequest.None
+                    portfolio?.metal != metal -> HistoryRequest.Waiting
+                    else -> HistoryRequest.Load(metal, portfolio.purchases.minOfOrNull { it.date })
                 }
             }
                 .distinctUntilChanged()
-                .collectLatest { request -> loadHistory(request) }
-        }
-
-
-        combine(
-            allPurchases,
-            _currentBankPrice,
-            _selectedMetal,
-            _state.map { it.nbrbPrice }.distinctUntilChanged()
-        ) { purchases, bankPrice, selectedMetal, nbrbPrice ->
-            val holdings = purchases
-                .filter { it.metalType == selectedMetal }
-                .map { Holding(BigDecimal.valueOf(it.weight), BigDecimal.valueOf(it.priceAtBuy)) }
-            PortfolioCalculator.summarize(
-                holdings = holdings,
-                bankBuyback = BigDecimal.valueOf(bankPrice),
-                nbrb = nbrbPrice?.let(BigDecimal::valueOf)
-            ).toUi()
-        }.onEach { newSummary ->
-            _state.update { it.copy(summary = newSummary) }
-        }.launchIn(viewModelScope)
-    }
-
-    private suspend fun loadLatestPrice(metal: MetalType) {
-        _state.update { it.copy(isPriceLoading = true) }
-
-        val today = LocalDate.now()
-        val endDate = today.toApiString()
-        val startDate = today.minusDays(5).toApiString()
-
-        val latestPrice = suspendRunCatching {
-            repository.getMarketPrices(metalId = metal.id, startDate = startDate, endDate = endDate)
-        }
-            .onFailure { e -> Log.e("GOLD_RATE", "Failed to load NBRB rate: ${e.message}") }
-            .getOrNull()
-            ?.lastOrNull { it.metalId == metal.id }
-            ?.value
-
-        val openDialog = openPriceDialogAfterRefresh
-        openPriceDialogAfterRefresh = false
-        _state.update {
-            it.copy(
-                nbrbPrice = latestPrice ?: it.nbrbPrice,
-                isPriceLoading = false,
-                isPriceDialogOpen = it.isPriceDialogOpen || openDialog
-            )
+                .collectLatest(::loadHistory)
         }
     }
 
     fun onAction(action: GoldAction) {
         when (action) {
-            GoldAction.OpenAddSheet -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(isSheetVisible = true)) }
-            }
+            GoldAction.OpenAddSheet -> updateAddSheet { it.copy(isSheetVisible = true) }
+            GoldAction.CloseAddSheet -> updateAddSheet { it.copy(isSheetVisible = false) }
+            is GoldAction.OnWeightChanged -> updateAddSheet { it.copy(weight = action.weight) }
+            is GoldAction.OnPriceChanged -> updateAddSheet { it.copy(price = action.price) }
+            GoldAction.OpenDatePicker -> updateAddSheet { it.copy(isDatePickerOpen = true) }
+            GoldAction.CloseDatePicker -> updateAddSheet { it.copy(isDatePickerOpen = false) }
+            is GoldAction.OnDateSelected -> selectDate(action.timestamp)
+            GoldAction.SavePurchase -> savePurchase()
 
-            GoldAction.CloseAddSheet -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(isSheetVisible = false)) }
-            }
-
-            is GoldAction.OnWeightChanged -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(weight = action.weight)) }
-            }
-
-            is GoldAction.OnPriceChanged -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(price = action.price)) }
-            }
-
-            GoldAction.SavePurchase -> saveToDb()
-
-
-            is GoldAction.DeletePurchase -> {
-                _state.update {
-                    it.copy(
-                        isDeleteDialogVisible = true,
-                        purchaseToDelete = action.purchase
-                    )
-                }
-            }
-
+            GoldAction.OpenPriceDialog -> flags.update { it.copy(isPriceDialogOpen = true) }
+            GoldAction.ClosePriceDialog -> flags.update { it.copy(isPriceDialogOpen = false) }
             is GoldAction.SaveBankPrice -> saveBankPrice(action.text)
 
-            GoldAction.ClosePriceDialog -> {
-                _state.update { it.copy(isPriceDialogOpen = false) }
-            }
-
-            GoldAction.OpenPriceDialog -> {
-                _state.update { it.copy(isPriceDialogOpen = true) }
-            }
-
-            GoldAction.CloseDatePicker -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(isDatePickerOpen = false)) }
-            }
-
-            is GoldAction.OnDateSelected -> {
-                val millis = action.timestamp ?: return
-                if (!isSelectablePurchaseDate(millis, LocalDate.now())) return
-                _state.update {
-                    it.copy(
-                        addSheet = it.addSheet.copy(
-                            date = utcMillisToLocalDate(millis),
-                            isDatePickerOpen = false
-                        )
-                    )
-                }
-            }
-
-            GoldAction.OpenDatePicker -> {
-                _state.update { it.copy(addSheet = it.addSheet.copy(isDatePickerOpen = true)) }
-            }
-
-            GoldAction.ConfirmDelete -> {
-                val purchase = _state.value.purchaseToDelete
-                if (purchase != null) {
-                    viewModelScope.launch {
-                        repository.deletePurchase(purchase)
-                        _state.update {
-                            it.copy(isDeleteDialogVisible = false, purchaseToDelete = null)
-                        }
-                    }
-                }
-            }
-
-            GoldAction.HideDeleteDialog -> {
-                _state.update { it.copy(isDeleteDialogVisible = false, purchaseToDelete = null) }
-            }
+            is GoldAction.RequestDelete -> flags.update { it.copy(purchaseToDelete = action.purchase) }
+            GoldAction.HideDeleteDialog -> flags.update { it.copy(purchaseToDelete = null) }
+            GoldAction.ConfirmDelete -> confirmDelete()
 
             GoldAction.RefreshPrices -> {
                 openPriceDialogAfterRefresh = true
-                priceRefreshes.update { it + 1 }
+                refreshTicks.update { it + 1 }
             }
 
             is GoldAction.SelectMetal -> {
-                if (action.metal == _selectedMetal.value) return
-                _state.update {
-                    it.copy(
-                        selectedMetal = action.metal,
-                        nbrbPrice = null,
-                        marketHistory = emptyList()
-                    )
-                }
-                _selectedMetal.value = action.metal
+                if (action.metal == selectedMetal.value) return
+                flags.update { it.copy(priceHistory = emptyList()) }
+                selectedMetal.value = action.metal
             }
 
-            is GoldAction.ChangeViewMode -> {
-                _state.update { it.copy(isGraphView = action.isGraphView) }
-                isGraphView.value = action.isGraphView
+            is GoldAction.ChangeViewMode -> flags.update { it.copy(isGraphView = action.isGraphView) }
+        }
+    }
+
+    private suspend fun refreshPrice(metal: MetalType) {
+        flags.update { it.copy(isPriceLoading = true) }
+        refreshMarketRate(metal).onFailure { showError(it) }
+        val openDialog = openPriceDialogAfterRefresh
+        openPriceDialogAfterRefresh = false
+        flags.update {
+            it.copy(isPriceLoading = false, isPriceDialogOpen = it.isPriceDialogOpen || openDialog)
+        }
+    }
+
+    private suspend fun loadHistory(request: HistoryRequest) {
+        when (request) {
+            HistoryRequest.None -> flags.update { it.copy(isHistoryLoading = false) }
+            HistoryRequest.Waiting -> flags.update { it.copy(isHistoryLoading = true) }
+            is HistoryRequest.Load -> {
+                flags.update { it.copy(isHistoryLoading = true) }
+                getPriceHistory(request.metal, request.firstPurchaseDate)
+                    .onSuccess { history -> flags.update { it.copy(priceHistory = history) } }
+                    .onFailure { showError(it) }
+                flags.update { it.copy(isHistoryLoading = false) }
             }
+        }
+    }
+
+    private fun selectDate(utcMillis: Long?) {
+        val millis = utcMillis ?: return
+        if (!isSelectablePurchaseDate(millis, LocalDate.now(clock))) return
+        updateAddSheet { it.copy(date = utcMillisToLocalDate(millis), isDatePickerOpen = false) }
+    }
+
+    private fun savePurchase() {
+        val sheet = flags.value.addSheet
+        if (!sheet.canSave) return
+        val weight = sheet.weightInput.valueOrNull ?: return
+        val price = sheet.priceInput.valueOrNull ?: return
+        val metal = selectedMetal.value
+
+        updateAddSheet { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            addPurchase(metal, weight, price, sheet.date)
+                .onSuccess { flags.update { it.copy(addSheet = newAddSheet()) } }
+                .onFailure { error ->
+                    updateAddSheet { it.copy(isSaving = false) }
+                    showError(error)
+                }
         }
     }
 
     private fun saveBankPrice(text: String) {
-        val price = when (val input = parseAmountInput(text)) {
-            AmountInput.Empty -> 0.0
+        val rate = when (val input = parseAmountInput(text)) {
+            AmountInput.Empty -> null
             AmountInput.Invalid -> return
-            is AmountInput.Valid -> input.value.toDouble()
+            is AmountInput.Valid -> input.value
         }
+        val metal = selectedMetal.value
 
-        val metal = _selectedMetal.value
-        _state.update { it.copy(isPriceDialogOpen = false) }
+        flags.update { it.copy(isPriceDialogOpen = false) }
         viewModelScope.launch {
-            repository.saveBankPrice(metal, price)
+            saveBankRate(metal, rate).onFailure { showError(it) }
         }
     }
 
-    private fun saveToDb() {
-        val state = _state.value
-        val sheetState = state.addSheet
-        if (!sheetState.canSave) return
-
-        val weight = sheetState.weightInput.valueOrNull?.toDouble() ?: return
-        val price = sheetState.priceInput.valueOrNull?.toDouble() ?: return
-        val purchase = GoldPurchaseEntity(
-            weight = weight,
-            priceAtBuy = price,
-            date = sheetState.date.toUtcMillis(),
-            metalType = state.selectedMetal
-        )
-
-        _state.update { it.copy(addSheet = it.addSheet.copy(isSaving = true)) }
+    private fun confirmDelete() {
+        val purchase = flags.value.purchaseToDelete ?: return
         viewModelScope.launch {
-            suspendRunCatching { repository.insertPurchase(purchase) }
-                .onSuccess {
-                    _state.update { it.copy(addSheet = AddGoldState(isSheetVisible = false)) }
-                }
-                .onFailure { e ->
-                    Log.e("GOLD_DB", "Failed to save purchase: ${e.message}")
-                    _state.update { it.copy(addSheet = it.addSheet.copy(isSaving = false)) }
-                }
+            val outcome = deletePurchase(purchase)
+            flags.update { it.copy(purchaseToDelete = null) }
+            outcome.onFailure { showError(it) }
         }
     }
 
-    private suspend fun loadHistory(request: HistoryRequest?) {
-        if (request == null) {
-            _state.update { it.copy(isHistoryLoading = false) }
-            return
-        }
-        _state.update { it.copy(isHistoryLoading = true) }
-
-        val today = LocalDate.now()
-        val endDate = today.toApiString()
-        val startDate = request.firstPurchaseDate
-            ?.let { purchaseMillisToLocalDate(it).minusDays(10) }
-            ?: today.minusDays(30)
-
-        suspendRunCatching {
-            repository.getMarketPrices(
-                metalId = request.metal.id,
-                startDate = startDate.toApiString(),
-                endDate = endDate
-            )
-        }.onSuccess { response ->
-            _state.update { it.copy(marketHistory = response, isHistoryLoading = false) }
-        }.onFailure { e ->
-            Log.e("GOLD_GRAPH", "Failed to load price history: ${e.message}")
-            _state.update { it.copy(isHistoryLoading = false) }
-        }
+    private suspend fun showError(error: DomainError) {
+        eventChannel.send(GoldEvent.ShowError(error))
     }
 
-    private data class HistoryRequest(
-        val metal: MetalType,
-        val firstPurchaseDate: Long?,
+    private fun updateAddSheet(transform: (AddGoldState) -> AddGoldState) {
+        flags.update { it.copy(addSheet = transform(it.addSheet)) }
+    }
+
+    private fun newAddSheet() = AddGoldState(date = LocalDate.now(clock))
+
+    private data class ScreenFlags(
+        val addSheet: AddGoldState,
+        val isPriceDialogOpen: Boolean = false,
+        val purchaseToDelete: Purchase? = null,
+        val isPriceLoading: Boolean = false,
+        val isHistoryLoading: Boolean = false,
+        val isGraphView: Boolean = false,
+        val priceHistory: List<PricePoint> = emptyList(),
     )
+
+    private sealed interface HistoryRequest {
+        data object None : HistoryRequest
+        data object Waiting : HistoryRequest
+        data class Load(val metal: MetalType, val firstPurchaseDate: LocalDate?) : HistoryRequest
+    }
 }
