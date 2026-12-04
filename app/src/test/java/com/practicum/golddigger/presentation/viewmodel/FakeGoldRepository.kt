@@ -4,6 +4,7 @@ import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbPriceResponse
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -17,9 +18,17 @@ class FakeGoldRepository(
 
     val savedBankPrices = mutableListOf<Pair<MetalType, Double>>()
 
+    val insertedPurchases = mutableListOf<GoldPurchaseEntity>()
+    var insertGate: CompletableDeferred<Unit>? = null
+    var insertError: Exception? = null
+
     override fun getAllPurchases(): Flow<List<GoldPurchaseEntity>> = flowOf(emptyList())
 
-    override suspend fun insertPurchase(purchase: GoldPurchaseEntity) = Unit
+    override suspend fun insertPurchase(purchase: GoldPurchaseEntity) {
+        insertGate?.await()
+        insertError?.let { throw it }
+        insertedPurchases += purchase
+    }
 
     override suspend fun deletePurchase(purchase: GoldPurchaseEntity) = Unit
 

@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.practicum.golddigger.MainDispatcherRule
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.model.GoldAction
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
@@ -104,5 +105,55 @@ class GoldViewModelTest {
 
         assertEquals(listOf(MetalType.SILVER to 3.1), repository.savedBankPrices)
         assertEquals(3.1, viewModel.state.value.bankPrice, 0.0)
+    }
+
+    @Test
+    fun `double save inserts purchase once`() = runTest {
+        val repository = FakeGoldRepository().apply { insertGate = CompletableDeferred() }
+        val viewModel = GoldViewModel(repository)
+        viewModel.fillAddSheet(weight = "10", price = "250,5")
+
+        viewModel.onAction(GoldAction.SavePurchase)
+        viewModel.onAction(GoldAction.SavePurchase)
+        repository.insertGate?.complete(Unit)
+
+        assertEquals(1, repository.insertedPurchases.size)
+        val sheet = viewModel.state.value.addSheet
+        assertFalse(sheet.isSheetVisible)
+        assertFalse(sheet.isSaving)
+        assertEquals("", sheet.weight)
+        assertEquals("", sheet.price)
+    }
+
+    @Test
+    fun `save button disabled while saving`() = runTest {
+        val repository = FakeGoldRepository().apply { insertGate = CompletableDeferred() }
+        val viewModel = GoldViewModel(repository)
+        viewModel.fillAddSheet(weight = "10", price = "250")
+
+        viewModel.onAction(GoldAction.SavePurchase)
+
+        assertTrue(viewModel.state.value.addSheet.isSaving)
+        assertFalse(viewModel.state.value.addSheet.canSave)
+    }
+
+    @Test
+    fun `failed insert keeps form and allows retry`() = runTest {
+        val repository = FakeGoldRepository().apply { insertError = IOException("Disk full") }
+        val viewModel = GoldViewModel(repository)
+        viewModel.fillAddSheet(weight = "10", price = "250")
+
+        viewModel.onAction(GoldAction.SavePurchase)
+
+        val sheet = viewModel.state.value.addSheet
+        assertTrue(sheet.isSheetVisible)
+        assertEquals("10", sheet.weight)
+        assertTrue(sheet.canSave)
+    }
+
+    private fun GoldViewModel.fillAddSheet(weight: String, price: String) {
+        onAction(GoldAction.OpenAddSheet)
+        onAction(GoldAction.OnWeightChanged(weight))
+        onAction(GoldAction.OnPriceChanged(price))
     }
 }

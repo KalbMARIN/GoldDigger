@@ -115,6 +115,7 @@ fun AddGoldSheet(
 
                 Button(
                     onClick = { onAction(GoldAction.SavePurchase) },
+                    enabled = state.canSave,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),

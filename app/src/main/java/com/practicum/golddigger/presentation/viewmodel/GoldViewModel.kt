@@ -249,25 +249,27 @@ class GoldViewModel @Inject constructor(
     private fun saveToDb() {
         val state = _state.value
         val sheetState = state.addSheet
+        if (!sheetState.canSave) return
 
-        val weight = sheetState.weight.replace(",", ".").toDoubleOrNull() ?: 0.0
-        val price = sheetState.price.replace(",", ".").toDoubleOrNull() ?: 0.0
+        val weight = sheetState.weight.toPositiveAmountOrNull() ?: return
+        val price = sheetState.price.toPositiveAmountOrNull() ?: return
+        val purchase = GoldPurchaseEntity(
+            weight = weight,
+            priceAtBuy = price,
+            date = sheetState.date,
+            metalType = state.selectedMetal.name
+        )
 
-        val currentMetal = state.selectedMetal
-
-        if (weight > 0 && price > 0) {
-            viewModelScope.launch {
-                repository.insertPurchase(
-                    GoldPurchaseEntity(
-                        weight = weight,
-                        priceAtBuy = price,
-                        date = sheetState.date,
-                        metalType = currentMetal.name
-                    )
-                )
-                // Закрываем шторку и очищаем поля
-                _state.update { it.copy(addSheet = AddGoldState(isSheetVisible = false)) }
-            }
+        _state.update { it.copy(addSheet = it.addSheet.copy(isSaving = true)) }
+        viewModelScope.launch {
+            suspendRunCatching { repository.insertPurchase(purchase) }
+                .onSuccess {
+                    _state.update { it.copy(addSheet = AddGoldState(isSheetVisible = false)) }
+                }
+                .onFailure { e ->
+                    Log.e("GOLD_DB", "Failed to save purchase: ${e.message}")
+                    _state.update { it.copy(addSheet = it.addSheet.copy(isSaving = false)) }
+                }
         }
     }
 

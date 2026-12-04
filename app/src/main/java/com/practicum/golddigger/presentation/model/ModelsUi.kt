@@ -22,8 +22,14 @@ data class AddGoldState(
     val date: Long = System.currentTimeMillis(),
     val dateText: String = "Today",
     val isSheetVisible: Boolean = false,
-    val isDatePickerOpen: Boolean = false
-)
+    val isDatePickerOpen: Boolean = false,
+    val isSaving: Boolean = false,
+) {
+    val canSave: Boolean
+        get() = !isSaving &&
+            weight.toPositiveAmountOrNull() != null &&
+            price.toPositiveAmountOrNull() != null
+}
 
 // Единое состояние всего экрана (задел на будущее)
 @Immutable
