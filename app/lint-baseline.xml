@@ -13,28 +13,6 @@
     </issue>
 
     <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                    amount = &quot;${String.format(&quot;%.2f&quot;, purchase.priceAtBuy)} BYN/g&quot;,"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/practicum/golddigger/presentation/component/PurchaseItem.kt"
-            line="79"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                    amount = &quot;${String.format(&quot;%.2f&quot;, purchase.weight * purchase.priceAtBuy)} BYN&quot;,"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/practicum/golddigger/presentation/component/PurchaseItem.kt"
-            line="86"
-            column="33"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 35"
@@ -43,17 +21,6 @@
             file="build.gradle.kts"
             line="19"
             column="9"/>
-    </issue>
-
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="                    text = SimpleDateFormat(&quot;dd MMMM yyyy&quot;, Locale.getDefault())"
-        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/practicum/golddigger/presentation/component/PurchaseItem.kt"
-            line="64"
-            column="61"/>
     </issue>
 
     <issue
