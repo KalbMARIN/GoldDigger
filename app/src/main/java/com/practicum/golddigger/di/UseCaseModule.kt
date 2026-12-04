@@ -1,0 +1,46 @@
+package com.practicum.golddigger.di
+
+import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
+import com.practicum.golddigger.domain.usecase.AddPurchaseUseCaseImpl
+import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCaseImpl
+import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
+import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
+import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCaseImpl
+import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCaseImpl
+import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import com.practicum.golddigger.domain.usecase.SaveBankRateUseCaseImpl
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class UseCaseModule {
+
+    @Binds
+    abstract fun bindObservePortfolio(impl: ObservePortfolioUseCaseImpl): ObservePortfolioUseCase
+
+    @Binds
+    abstract fun bindObserveValuationRate(impl: ObserveValuationRateUseCaseImpl): ObserveValuationRateUseCase
+
+    @Binds
+    abstract fun bindAddPurchase(impl: AddPurchaseUseCaseImpl): AddPurchaseUseCase
+
+    @Binds
+    abstract fun bindDeletePurchase(impl: DeletePurchaseUseCaseImpl): DeletePurchaseUseCase
+
+    @Binds
+    abstract fun bindSaveBankRate(impl: SaveBankRateUseCaseImpl): SaveBankRateUseCase
+
+    @Binds
+    abstract fun bindRefreshMarketRate(impl: RefreshMarketRateUseCaseImpl): RefreshMarketRateUseCase
+
+    @Binds
+    abstract fun bindGetPriceHistory(impl: GetPriceHistoryUseCaseImpl): GetPriceHistoryUseCase
+}

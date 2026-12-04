@@ -7,9 +7,7 @@ import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,21 +22,18 @@ class GoldRepositoryImpl @Inject constructor(
         return dao.getAllPurchases()
     }
 
-    override suspend fun insertPurchase(purchase: GoldPurchaseEntity) = withContext(Dispatchers.IO) {
+    override suspend fun insertPurchase(purchase: GoldPurchaseEntity) =
         dao.insertPurchase(purchase)
-    }
 
-    override suspend fun deletePurchase(purchase: GoldPurchaseEntity) = withContext(Dispatchers.IO) {
+    override suspend fun deletePurchase(purchase: GoldPurchaseEntity) =
         dao.deletePurchase(purchase)
-    }
 
     override fun getBankPrice(metalType: MetalType): Flow<Double> {
         return prefs.getBankPrice(metalType)
     }
 
-    override suspend fun saveBankPrice(metalType: MetalType, price: Double) = withContext(Dispatchers.IO) {
+    override suspend fun saveBankPrice(metalType: MetalType, price: Double) =
         prefs.saveBankPrice(metalType, price)
-    }
 
     override suspend fun getMarketPrices(
         metalId: Int,
