@@ -76,13 +76,13 @@ class GoldViewModel @Inject constructor(
             calendar.add(Calendar.DAY_OF_YEAR, -5)
             val startDate = formatter.format(calendar.time) // 5 дней назад
 
-            try {
-                val response = repository.getMarketPrices(
+            suspendRunCatching {
+                repository.getMarketPrices(
                     metalId = _selectedMetal.value.id,
                     startDate = startDate,
                     endDate = endDate
                 )
-
+            }.onSuccess { response ->
                 val goldData = response.findLast { it.metalId == _selectedMetal.value.id }
 
                 _state.update { currentState ->
@@ -93,7 +93,7 @@ class GoldViewModel @Inject constructor(
                         isPriceDialogOpen = if (openSheet) true else currentState.isPriceDialogOpen
                     )
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 Log.e("GOLD_DEBUG", "Ошибка: ${e.message}")
                 _state.update { it.copy(isLoading = false, isPriceDialogOpen = if (openSheet) true else it.isPriceDialogOpen) }
             }
@@ -294,19 +294,19 @@ class GoldViewModel @Inject constructor(
                 formatter.format(calendar.time)
             }
 
-            try {
+            suspendRunCatching {
                 // 2. Делаем запрос к нашему проверенному API за период
-                val response = repository.getMarketPrices(
+                repository.getMarketPrices(
                     metalId = currentMetal.id,
                     startDate = startDate,
                     endDate = endDate
                 )
-
+            }.onSuccess { response ->
                 // 3. Кладем список точек в стейт
                 _state.update { it.copy(marketHistory = response) }
 
                 Log.d("GOLD_GRAPH", "Успешно загружено точек: ${response.size}")
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 Log.e("GOLD_GRAPH", "Ошибка загрузки истории: ${e.message}")
             }
         }
