@@ -46,7 +46,11 @@ class GoldRepositoryImpl @Inject constructor(
         endDate: String
     ): List<MarketPrice> {
         return api.getPrices(metalId, startDate, endDate).mapNotNull {
-            MarketPrice(it.date ?: return@mapNotNull null, it.metalId ?: return@mapNotNull null, it.value ?: return@mapNotNull null)
+            MarketPrice(
+                date = it.date ?: return@mapNotNull null,
+                metalId = it.metalId ?: return@mapNotNull null,
+                value = it.value ?: return@mapNotNull null,
+            )
         }
     }
 }

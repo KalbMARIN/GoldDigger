@@ -6,9 +6,8 @@ import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -18,7 +17,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -171,20 +171,21 @@ class MarketRateRepositoryImplTest {
     fun `cancelled refresh does not update rate and is not an error`() = runBlocking {
         server.enqueue(json(twoDays))
         repository.refreshLatestRate(MetalType.GOLD, from, to)
+        server.takeRequest()
         server.enqueue(
             json("""[{"Date":"2026-12-04T00:00:00","MetalId":0,"Value":200.0}]""")
-                .setBodyDelay(5, TimeUnit.SECONDS),
+                .setBodyDelay(1, TimeUnit.SECONDS),
         )
 
-        val refresh = async(start = CoroutineStart.UNDISPATCHED) {
-            repository.refreshLatestRate(MetalType.GOLD, from, to)
+        var result: Outcome<Unit>? = null
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            result = repository.refreshLatestRate(MetalType.GOLD, from, to)
         }
-        server.takeRequest()
-        server.takeRequest(1, TimeUnit.SECONDS)
-        withTimeout(2_000) { refresh.cancelAndJoin() }
+        assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        withTimeout(2_000) { job.cancelAndJoin() }
 
-        assertTrue(refresh.isCancelled)
-        assertThrows(CancellationException::class.java) { runBlocking { refresh.await() } }
+        assertTrue(job.isCancelled)
+        assertNull(result)
         withTimeout(2_000) {
             repository.observeLatestRate(MetalType.GOLD).test {
                 assertEquals(BigDecimal.valueOf(100.5), awaitItem())
