@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.practicum.golddigger.data.local.GoldDao
 import com.practicum.golddigger.data.local.GoldPrefs
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
+import com.practicum.golddigger.data.mapper.purchaseMillisToLocalDate
 import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.model.id
@@ -13,7 +14,6 @@ import com.practicum.golddigger.domain.portfolio.Holding
 import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.repository.GoldRepository
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
-import com.practicum.golddigger.presentation.format.purchaseMillisToLocalDate
 import com.practicum.golddigger.presentation.format.toApiString
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate

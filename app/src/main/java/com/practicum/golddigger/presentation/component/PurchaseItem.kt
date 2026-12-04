@@ -24,9 +24,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
+import com.practicum.golddigger.data.mapper.purchaseMillisToLocalDate
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
-import com.practicum.golddigger.presentation.format.purchaseMillisToLocalDate
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 import java.math.BigDecimal
