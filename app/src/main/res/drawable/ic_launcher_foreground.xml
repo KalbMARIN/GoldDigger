@@ -1,0 +1,77 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+  <group android:scaleX="0.8"
+      android:scaleY="0.8"
+      android:translateX="51.2"
+      android:translateY="51.2">
+    <path
+        android:pathData="M20,0L492,0A20,20 0,0 1,512 20L512,492A20,20 0,0 1,492 512L20,512A20,20 0,0 1,0 492L0,20A20,20 0,0 1,20 0z"
+        android:fillColor="#1A1A1D"/>
+    <path
+        android:pathData="M321.25,167.5C369.71,167.5 409,207.54 409,256C409,304.46 369.71,344.5 321.25,344.5H265V297.25H321.25C344.03,297.25 362.5,278.78 362.5,256C362.5,233.22 344.03,214.75 321.25,214.75H311.5V232.75H321.25C334.09,232.75 344.5,243.16 344.5,256C344.5,268.84 334.09,279.25 321.25,279.25H247V344.5H190.75C142.29,344.5 103,304.46 103,256C103,207.54 142.29,167.5 190.75,167.5H247V214.75H190.75C167.97,214.75 149.5,233.22 149.5,256C149.5,278.78 167.97,297.25 190.75,297.25H200.5V279.25H190.75C177.91,279.25 167.5,268.84 167.5,256C167.5,243.16 177.91,232.75 190.75,232.75H265V167.5H321.25Z"
+        android:fillColor="#FFCD20"/>
+    <path
+        android:pathData="M190.75,232.75L321.25,232.75A23.25,23.25 0,0 1,344.5 256L344.5,256A23.25,23.25 0,0 1,321.25 279.25L190.75,279.25A23.25,23.25 0,0 1,167.5 256L167.5,256A23.25,23.25 0,0 1,190.75 232.75z">
+      <aapt:attr name="android:fillColor">
+        <gradient
+            android:startX="167.5"
+            android:startY="232.75"
+            android:endX="171.59"
+            android:endY="291.34"
+            android:type="linear">
+          <item android:offset="0" android:color="#FFE5BD5C"/>
+          <item android:offset="1" android:color="#FF904A16"/>
+        </gradient>
+      </aapt:attr>
+    </path>
+    <path
+        android:pathData="M190.75,233.5L321.25,233.5A22.5,22.5 0,0 1,343.75 256L343.75,256A22.5,22.5 0,0 1,321.25 278.5L190.75,278.5A22.5,22.5 0,0 1,168.25 256L168.25,256A22.5,22.5 0,0 1,190.75 233.5z"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:strokeColor="#FDDFB1"/>
+    <path
+        android:pathData="M190.75,235.75L321.25,235.75A20.25,20.25 0,0 1,341.5 256L341.5,256A20.25,20.25 0,0 1,321.25 276.25L190.75,276.25A20.25,20.25 0,0 1,170.5 256L170.5,256A20.25,20.25 0,0 1,190.75 235.75z">
+      <aapt:attr name="android:fillColor">
+        <gradient
+            android:startX="170.5"
+            android:startY="235.75"
+            android:endX="341.5"
+            android:endY="276.25"
+            android:type="linear">
+          <item android:offset="0" android:color="#FFE5BD5C"/>
+          <item android:offset="0.05" android:color="#FFE4A42B"/>
+          <item android:offset="0.21" android:color="#FFFDF8E7"/>
+          <item android:offset="0.37" android:color="#FFDDBA5E"/>
+          <item android:offset="0.47" android:color="#FFC99732"/>
+          <item android:offset="0.59" android:color="#FF976210"/>
+          <item android:offset="0.69" android:color="#FFA07121"/>
+          <item android:offset="0.8" android:color="#FFDEC17F"/>
+          <item android:offset="0.9" android:color="#FFB1761A"/>
+          <item android:offset="1" android:color="#FF904A16"/>
+        </gradient>
+      </aapt:attr>
+    </path>
+    <path
+        android:pathData="M201.25,255.25L310.75,255.25A0.75,0.75 0,0 1,311.5 256L311.5,256A0.75,0.75 0,0 1,310.75 256.75L201.25,256.75A0.75,0.75 0,0 1,200.5 256L200.5,256A0.75,0.75 0,0 1,201.25 255.25z"
+        android:fillColor="#734B07"/>
+  </group>
+</vector>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.GoldDigger" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <!-- Фон заставки — наш глубокий черный (BackgroundDark) -->
+        <item name="windowSplashScreenBackground">#1A1A1D</item>
+
+        <!-- Твоя новая иконка GD (которую ты создал через Image Asset) -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+
+        <!-- Какую тему включить после загрузки — твою Theme.GoldDigger -->
+        <item name="postSplashScreenTheme">@style/Theme.GoldDigger</item>
+    </style>
+</resources>

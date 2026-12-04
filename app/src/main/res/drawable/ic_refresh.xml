@@ -1,0 +1,24 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+  <path
+      android:pathData="M8.52,1.667C8.577,1.365 8.868,1.165 9.169,1.222L9.456,1.282C12.405,1.962 14.99,4.521 14.99,8.217C14.99,9.856 14.244,11.144 13.373,12.124C12.749,12.826 12.035,13.396 11.461,13.832H13.208C13.502,13.833 13.741,14.071 13.741,14.366C13.741,14.66 13.502,14.899 13.208,14.899H10.008C9.713,14.899 9.474,14.66 9.474,14.366V11.166C9.475,10.871 9.713,10.632 10.008,10.632C10.302,10.632 10.541,10.871 10.541,11.166V13.134L10.735,12.988C11.304,12.556 11.964,12.036 12.542,11.385C13.304,10.528 13.877,9.491 13.878,8.217C13.877,5.004 11.573,2.806 8.964,2.316L8.856,2.283C8.617,2.186 8.471,1.93 8.52,1.667ZM0.918,7.783C0.918,6.144 1.664,4.856 2.535,3.876C3.159,3.174 3.873,2.604 4.447,2.168H2.701C2.406,2.168 2.167,1.929 2.167,1.634C2.167,1.34 2.406,1.101 2.701,1.101H5.901C6.195,1.101 6.434,1.34 6.434,1.634V4.834C6.434,5.129 6.195,5.368 5.901,5.368C5.606,5.368 5.367,5.129 5.367,4.834V2.866L5.173,3.013C4.604,3.444 3.945,3.964 3.366,4.615C2.604,5.472 2.031,6.509 2.031,7.783C2.031,11.03 4.385,13.242 7.029,13.7C7.331,13.753 7.534,14.04 7.482,14.343C7.429,14.645 7.141,14.848 6.839,14.796C3.733,14.258 0.918,11.64 0.918,7.783Z"
+      android:fillColor="#FFCD20"/>
+</vector>

@@ -1,0 +1,24 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+  <path
+      android:pathData="M2.5,4.792C2.5,3.526 3.526,2.5 4.792,2.5H15.208C16.474,2.5 17.5,3.526 17.5,4.792V6.042C17.5,6.698 17.224,7.291 16.781,7.708C17.224,8.126 17.5,8.718 17.5,9.375V10.625C17.5,11.282 17.224,11.874 16.781,12.292C17.224,12.71 17.5,13.302 17.5,13.958V15.208C17.5,16.474 16.474,17.5 15.208,17.5H4.792C3.526,17.5 2.5,16.474 2.5,15.208V13.958C2.5,13.302 2.776,12.71 3.219,12.292C2.776,11.874 2.5,11.282 2.5,10.625V9.375C2.5,8.718 2.776,8.126 3.219,7.708C2.776,7.291 2.5,6.698 2.5,6.042V4.792ZM16.25,6.042V4.792C16.25,4.216 15.784,3.75 15.208,3.75H7.917V7.083H15.208C15.784,7.083 16.25,6.617 16.25,6.042ZM6.667,3.75H4.792C4.216,3.75 3.75,4.216 3.75,4.792V6.042C3.75,6.617 4.216,7.083 4.792,7.083H6.667V3.75ZM6.667,8.333H4.792C4.216,8.333 3.75,8.8 3.75,9.375V10.625C3.75,11.2 4.216,11.667 4.792,11.667H6.667V8.333ZM6.667,12.917H4.792C4.216,12.917 3.75,13.383 3.75,13.958V15.208C3.75,15.784 4.216,16.25 4.792,16.25H6.667V12.917ZM7.917,16.25H15.208C15.784,16.25 16.25,15.784 16.25,15.208V13.958C16.25,13.383 15.784,12.917 15.208,12.917H7.917V16.25ZM7.917,11.667H15.208C15.784,11.667 16.25,11.2 16.25,10.625V9.375C16.25,8.8 15.784,8.333 15.208,8.333H7.917V11.667Z"
+      android:fillColor="#7B7F85"/>
+</vector>
