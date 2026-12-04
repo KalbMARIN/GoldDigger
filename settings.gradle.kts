@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 rootProject.name = "Gold Digger"
 include(":app")
 include(":domain")
- 
+include(":data")
