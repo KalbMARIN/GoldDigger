@@ -14,7 +14,7 @@ import com.practicum.golddigger.domain.portfolio.Holding
 import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.repository.GoldRepository
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
-import com.practicum.golddigger.presentation.format.toApiString
+import com.practicum.golddigger.data.mapper.toApiString
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
 import com.practicum.golddigger.presentation.model.*

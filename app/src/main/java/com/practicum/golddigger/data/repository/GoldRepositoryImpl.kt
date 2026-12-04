@@ -4,7 +4,7 @@ import com.practicum.golddigger.data.local.GoldDao
 import com.practicum.golddigger.data.local.GoldPrefs
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbApi
-import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +44,9 @@ class GoldRepositoryImpl @Inject constructor(
         metalId: Int,
         startDate: String,
         endDate: String
-    ): List<NbRbPriceResponse> {
-        return api.getGoldPrice(metalId, startDate, endDate)
+    ): List<MarketPrice> {
+        return api.getPrices(metalId, startDate, endDate).mapNotNull {
+            MarketPrice(it.date ?: return@mapNotNull null, it.metalId ?: return@mapNotNull null, it.value ?: return@mapNotNull null)
+        }
     }
 }

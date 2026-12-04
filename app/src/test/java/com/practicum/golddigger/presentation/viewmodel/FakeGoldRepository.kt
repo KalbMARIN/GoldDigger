@@ -1,7 +1,7 @@
 package com.practicum.golddigger.presentation.viewmodel
 
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
 import kotlinx.coroutines.CancellationException
@@ -48,7 +48,7 @@ class FakeGoldRepository(
         metalId: Int,
         startDate: String,
         endDate: String,
-    ): List<NbRbPriceResponse> {
+    ): List<MarketPrice> {
         marketPricesError?.let { throw it }
         if (!holdMarketPrices) return emptyList()
 
@@ -68,10 +68,10 @@ class MarketPriceCall(
     val startDate: String,
     val endDate: String,
 ) {
-    val response = CompletableDeferred<List<NbRbPriceResponse>>()
+    val response = CompletableDeferred<List<MarketPrice>>()
     var cancelled = false
 
     fun respond(vararg values: Double) {
-        response.complete(values.map { NbRbPriceResponse(date = "2026-12-01T00:00:00", metalId = metalId, value = it) })
+        response.complete(values.map { MarketPrice(date = "2026-12-01T00:00:00", metalId = metalId, value = it) })
     }
 }

@@ -15,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import com.practicum.golddigger.presentation.format.toApiString
+import com.practicum.golddigger.data.mapper.toApiString
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.domain.portfolio.RateSource

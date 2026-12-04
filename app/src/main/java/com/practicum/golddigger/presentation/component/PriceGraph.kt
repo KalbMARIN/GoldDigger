@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 import java.text.SimpleDateFormat
@@ -38,7 +38,7 @@ import java.util.Locale
 
 @Composable
 fun PriceGraph(
-    marketHistory: List<NbRbPriceResponse>,
+    marketHistory: List<MarketPrice>,
     userPurchases: List<GoldPurchaseEntity>,
     modifier: Modifier = Modifier
 ) {

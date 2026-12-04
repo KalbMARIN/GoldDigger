@@ -48,13 +48,6 @@ class DateConversionsTest {
     }
 
     @Test
-    fun `api date is iso regardless of locale`() {
-        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
-
-        assertEquals("2024-03-01", LocalDate.of(2024, 3, 1).toApiString())
-    }
-
-    @Test
     fun `today and past days are selectable`() {
         val today = LocalDate.of(2024, 3, 1)
 

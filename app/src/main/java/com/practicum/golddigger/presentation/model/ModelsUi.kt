@@ -2,7 +2,7 @@ package com.practicum.golddigger.presentation.model
 
 import androidx.compose.runtime.Immutable
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.portfolio.RateSource
 import java.math.BigDecimal
@@ -57,5 +57,5 @@ data class GoldDiggerState(
     val isPriceLoading: Boolean = false,
     val isHistoryLoading: Boolean = false,
     val isGraphView: Boolean = false, // false - список (справа), true - график (слева)
-    val marketHistory: List<NbRbPriceResponse> = emptyList()
+    val marketHistory: List<MarketPrice> = emptyList()
 )

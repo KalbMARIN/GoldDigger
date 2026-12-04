@@ -37,7 +37,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
-import com.practicum.golddigger.data.remote.NbRbPriceResponse
+import com.practicum.golddigger.domain.repository.MarketPrice
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.component.AddGoldSheet
 import com.practicum.golddigger.presentation.component.DeleteConfirmationDialog
@@ -166,7 +166,7 @@ fun PortfolioHeaderSection(
 @Composable
 fun PortfolioContentSection(
     isGraphView: Boolean,
-    marketHistory: List<NbRbPriceResponse>,
+    marketHistory: List<MarketPrice>,
     selectedMetal: MetalType,
     currentMetalPurchases: List<GoldPurchaseEntity>,
     onAction: (GoldAction) -> Unit
