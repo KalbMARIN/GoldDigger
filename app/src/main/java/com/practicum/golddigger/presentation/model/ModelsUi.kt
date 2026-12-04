@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbPriceResponse
 import com.practicum.golddigger.domain.model.MetalType
+import java.time.LocalDate
 
 @Immutable
 data class GoldSummaryUi(
@@ -19,8 +20,7 @@ data class GoldSummaryUi(
 data class AddGoldState(
     val weight: String = "",
     val price: String = "",
-    val date: Long = System.currentTimeMillis(),
-    val dateText: String = "Today",
+    val date: LocalDate = LocalDate.now(),
     val isSheetVisible: Boolean = false,
     val isDatePickerOpen: Boolean = false,
     val isSaving: Boolean = false,

@@ -9,14 +9,16 @@ import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.repository.GoldRepository
+import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
+import com.practicum.golddigger.presentation.format.toApiString
+import com.practicum.golddigger.presentation.format.toUtcMillis
+import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
 import com.practicum.golddigger.presentation.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
 
@@ -93,11 +95,9 @@ class GoldViewModel @Inject constructor(
     private suspend fun loadLatestPrice(metal: MetalType) {
         _state.update { it.copy(isPriceLoading = true) }
 
-        val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
-        val calendar = Calendar.getInstance()
-        val endDate = formatter.format(calendar.time)
-        calendar.add(Calendar.DAY_OF_YEAR, -5)
-        val startDate = formatter.format(calendar.time)
+        val today = LocalDate.now()
+        val endDate = today.toApiString()
+        val startDate = today.minusDays(5).toApiString()
 
         val latestPrice = suspendRunCatching {
             repository.getMarketPrices(metalId = metal.id, startDate = startDate, endDate = endDate)
@@ -163,19 +163,15 @@ class GoldViewModel @Inject constructor(
             }
 
             is GoldAction.OnDateSelected -> {
-                action.timestamp?.let { ts ->
-                    val formattedDate = SimpleDateFormat("dd.MM.yyyy",
-                        Locale.getDefault()).format(Date(ts)
-                    )
-                    _state.update {
-                        it.copy(
-                            addSheet = it.addSheet.copy(
-                                date = ts,
-                                dateText = formattedDate,
-                                isDatePickerOpen = false
-                            )
+                val millis = action.timestamp ?: return
+                if (!isSelectablePurchaseDate(millis, LocalDate.now())) return
+                _state.update {
+                    it.copy(
+                        addSheet = it.addSheet.copy(
+                            date = utcMillisToLocalDate(millis),
+                            isDatePickerOpen = false
                         )
-                    }
+                    )
                 }
             }
 
@@ -270,7 +266,7 @@ class GoldViewModel @Inject constructor(
         val purchase = GoldPurchaseEntity(
             weight = weight,
             priceAtBuy = price,
-            date = sheetState.date,
+            date = sheetState.date.toUtcMillis(),
             metalType = state.selectedMetal.name
         )
 
@@ -294,19 +290,18 @@ class GoldViewModel @Inject constructor(
         }
         _state.update { it.copy(isHistoryLoading = true) }
 
-        val formatter = SimpleDateFormat("yyyy-M-d", Locale.getDefault())
-        val calendar = Calendar.getInstance()
-        val endDate = formatter.format(calendar.time)
-        if (request.firstPurchaseDate != null) {
-            calendar.timeInMillis = request.firstPurchaseDate
-            calendar.add(Calendar.DAY_OF_YEAR, -10)
-        } else {
-            calendar.add(Calendar.DAY_OF_YEAR, -30)
-        }
-        val startDate = formatter.format(calendar.time)
+        val today = LocalDate.now()
+        val endDate = today.toApiString()
+        val startDate = request.firstPurchaseDate
+            ?.let { utcMillisToLocalDate(it).minusDays(10) }
+            ?: today.minusDays(30)
 
         suspendRunCatching {
-            repository.getMarketPrices(metalId = request.metal.id, startDate = startDate, endDate = endDate)
+            repository.getMarketPrices(
+                metalId = request.metal.id,
+                startDate = startDate.toApiString(),
+                endDate = endDate
+            )
         }.onSuccess { response ->
             _state.update { it.copy(marketHistory = response, isHistoryLoading = false) }
         }.onFailure { e ->

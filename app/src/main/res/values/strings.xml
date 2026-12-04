@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Gold Digger</string>
     <string name="error_positive_number">Enter a number greater than 0</string>
+    <string name="today">Today</string>
 </resources>

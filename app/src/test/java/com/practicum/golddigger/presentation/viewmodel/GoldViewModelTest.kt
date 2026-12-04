@@ -14,7 +14,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.practicum.golddigger.presentation.format.toApiString
+import com.practicum.golddigger.presentation.format.toUtcMillis
 import java.io.IOException
+import java.time.LocalDate
 
 class GoldViewModelTest {
 
@@ -232,6 +235,40 @@ class GoldViewModelTest {
         val history = viewModel.state.value.marketHistory
         assertEquals(listOf(3.0, 3.1), history.map { it.value })
         assertTrue(goldCalls.all { it.cancelled })
+    }
+
+    @Test
+    fun `picked date is stored as utc midnight of that day`() = runTest {
+        val repository = FakeGoldRepository()
+        val viewModel = GoldViewModel(repository)
+        val day = LocalDate.of(2024, 3, 1)
+        viewModel.fillAddSheet(weight = "10", price = "250")
+
+        viewModel.onAction(GoldAction.OnDateSelected(day.toUtcMillis()))
+        viewModel.onAction(GoldAction.SavePurchase)
+
+        assertEquals(day.toUtcMillis(), repository.insertedPurchases.single().date)
+    }
+
+    @Test
+    fun `future date is ignored`() = runTest {
+        val viewModel = GoldViewModel(FakeGoldRepository())
+        val before = viewModel.state.value.addSheet.date
+
+        viewModel.onAction(GoldAction.OnDateSelected(LocalDate.now().plusDays(2).toUtcMillis()))
+
+        assertEquals(before, viewModel.state.value.addSheet.date)
+    }
+
+    @Test
+    fun `market price request uses iso dates`() = runTest {
+        val repository = FakeGoldRepository(holdMarketPrices = true)
+
+        GoldViewModel(repository)
+
+        val call = repository.marketPriceCalls.single()
+        assertEquals(LocalDate.now().toApiString(), call.endDate)
+        assertEquals(LocalDate.now().minusDays(5).toApiString(), call.startDate)
     }
 
     private fun GoldViewModel.fillAddSheet(weight: String, price: String) {
