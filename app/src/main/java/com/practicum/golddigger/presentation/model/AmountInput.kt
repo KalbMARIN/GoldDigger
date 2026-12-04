@@ -22,5 +22,6 @@ fun parseAmountInput(text: String): AmountInput {
     if (!amountPattern.matches(trimmed)) return AmountInput.Invalid
 
     val value = BigDecimal(trimmed.replace(',', '.'))
-    return if (value.signum() > 0) AmountInput.Valid(value) else AmountInput.Invalid
+    val asDouble = value.toDouble()
+    return if (asDouble.isFinite() && asDouble > 0.0) AmountInput.Valid(value) else AmountInput.Invalid
 }

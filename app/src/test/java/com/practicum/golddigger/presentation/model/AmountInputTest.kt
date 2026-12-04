@@ -40,6 +40,12 @@ class AmountInputTest {
     }
 
     @Test
+    fun `values outside double range are invalid`() {
+        assertEquals(AmountInput.Invalid, parseAmountInput("1" + "0".repeat(400)))
+        assertEquals(AmountInput.Invalid, parseAmountInput("0." + "0".repeat(400) + "1"))
+    }
+
+    @Test
     fun `only invalid input is an error`() {
         assertTrue(AmountInput.Invalid.isError)
         assertFalse(AmountInput.Empty.isError)
