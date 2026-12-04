@@ -70,7 +70,7 @@ class GoldViewModel @Inject constructor(
                     HistoryRequest(
                         metal = metal,
                         firstPurchaseDate = purchases
-                            .filter { it.metalType == metal.name }
+                            .filter { it.metalType == metal }
                             .minOfOrNull { it.date }
                     )
                 } else {
@@ -89,7 +89,7 @@ class GoldViewModel @Inject constructor(
             _state.map { it.nbrbPrice }.distinctUntilChanged()
         ) { purchases, bankPrice, selectedMetal, nbrbPrice ->
             val holdings = purchases
-                .filter { it.metalType == selectedMetal.name }
+                .filter { it.metalType == selectedMetal }
                 .map { Holding(BigDecimal.valueOf(it.weight), BigDecimal.valueOf(it.priceAtBuy)) }
             PortfolioCalculator.summarize(
                 holdings = holdings,
@@ -253,7 +253,7 @@ class GoldViewModel @Inject constructor(
             weight = weight,
             priceAtBuy = price,
             date = sheetState.date.toUtcMillis(),
-            metalType = state.selectedMetal.name
+            metalType = state.selectedMetal
         )
 
         _state.update { it.copy(addSheet = it.addSheet.copy(isSaving = true)) }

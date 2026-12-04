@@ -317,7 +317,7 @@ class GoldViewModelTest {
         weight = weight,
         priceAtBuy = price,
         date = 0L,
-        metalType = MetalType.GOLD.name,
+        metalType = MetalType.GOLD,
     )
 
     private fun GoldViewModel.fillAddSheet(weight: String, price: String) {

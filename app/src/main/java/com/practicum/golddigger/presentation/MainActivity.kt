@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.state.collectAsStateWithLifecycle()
                 val purchases by viewModel.allPurchases.collectAsStateWithLifecycle()
                 val currentMetalPurchases =
-                    purchases.filter { it.metalType == uiState.selectedMetal.name }
+                    purchases.filter { it.metalType == uiState.selectedMetal }
 
 
                 Scaffold(

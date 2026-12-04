@@ -11,5 +11,5 @@ data class GoldPurchaseEntity(
     val priceAtBuy: Double,
     val date: Long,
     val note: String = "",
-    val metalType: String = MetalType.GOLD.name
+    val metalType: MetalType = MetalType.GOLD
 )
