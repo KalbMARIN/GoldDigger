@@ -3,6 +3,7 @@ package com.practicum.golddigger.presentation.viewmodel
 import app.cash.turbine.test
 import com.practicum.golddigger.MainDispatcherRule
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.model.id
 import com.practicum.golddigger.presentation.model.GoldAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged

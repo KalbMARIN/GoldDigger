@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.model.label
 
 @Composable
 fun EmptyState(

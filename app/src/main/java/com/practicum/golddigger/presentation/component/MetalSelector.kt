@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.model.label
 
 @Composable
 fun MetalSelector(

@@ -8,6 +8,7 @@ import com.practicum.golddigger.data.local.GoldPrefs
 import com.practicum.golddigger.data.local.GoldPurchaseEntity
 import com.practicum.golddigger.data.remote.NbRbApi
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.model.id
 import com.practicum.golddigger.domain.portfolio.Holding
 import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.repository.GoldRepository
