@@ -146,6 +146,37 @@ class ChartModelBuilderTest {
     }
 
     @Test
+    fun `average price line sits at its value`() {
+        val model = builder.build(
+            history("2026-12-01" to "340", "2026-12-02" to "367"),
+            emptyList(),
+            averagePrice = BigDecimal("350"),
+        )
+
+        assertEquals((350f - 337.3f) / 32.4f, model.averageY!!, 1e-5f)
+        assertEquals(350.0, model.averageValue!!, 0.0)
+    }
+
+    @Test
+    fun `average above market prices widens the axis`() {
+        val model = builder.build(
+            history("2026-12-01" to "300", "2026-12-02" to "310"),
+            emptyList(),
+            averagePrice = BigDecimal("330"),
+        )
+
+        assertEquals(33f / 36f, model.averageY!!, 1e-5f)
+        assertTrue(model.ys.all { it < model.averageY!! })
+    }
+
+    @Test
+    fun `no average means no line`() {
+        val model = builder.build(history("2026-12-01" to "300", "2026-12-02" to "310"), emptyList())
+
+        assertEquals(null, model.averageY)
+    }
+
+    @Test
     fun `unsorted input is drawn in date order`() {
         val model = builder.build(
             history("2026-12-03" to "302", "2026-12-01" to "300", "2026-12-02" to "301"),

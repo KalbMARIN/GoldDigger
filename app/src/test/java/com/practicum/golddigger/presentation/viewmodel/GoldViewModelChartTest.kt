@@ -155,6 +155,22 @@ class GoldViewModelChartTest {
     }
 
     @Test
+    fun `chart shows average purchase price`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(
+            Purchase(id = 1, metal = MetalType.GOLD, weightGrams = BigDecimal.ONE, pricePerGram = BigDecimal("190"), date = TODAY),
+            Purchase(id = 2, metal = MetalType.GOLD, weightGrams = BigDecimal.ONE, pricePerGram = BigDecimal("230"), date = TODAY),
+        )
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        fakes.getPriceHistory.calls.single().respond("200.0", "220.0")
+
+        val chart = viewModel.state.value.chart as ChartUiState.Ready
+        assertEquals(0.5f, chart.model.averageY!!, 1e-5f)
+    }
+
+    @Test
     fun `chart model is built on the injected dispatcher`() = runTest {
         val chartDispatcher = StandardTestDispatcher(testScheduler)
         val fakes = FakeUseCases(holdRequests = true, chartDispatcher = chartDispatcher)

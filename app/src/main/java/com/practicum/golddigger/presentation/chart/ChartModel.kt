@@ -10,6 +10,8 @@ class ChartModel(
     val xTicks: List<XTick>,
     val markers: List<ChartMarker>,
     val hiddenPurchaseCount: Int,
+    val averageY: Float?,
+    val averageValue: Double?,
 )
 
 data class YTick(val value: Double, val y: Float)

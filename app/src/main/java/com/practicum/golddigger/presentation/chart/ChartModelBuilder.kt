@@ -2,6 +2,7 @@ package com.practicum.golddigger.presentation.chart
 
 import com.practicum.golddigger.domain.model.PriceHistory
 import com.practicum.golddigger.domain.model.Purchase
+import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -10,7 +11,7 @@ import kotlin.math.abs
 
 class ChartModelBuilder @Inject constructor() {
 
-    fun build(history: PriceHistory, purchases: List<Purchase>): ChartModel {
+    fun build(history: PriceHistory, purchases: List<Purchase>, averagePrice: BigDecimal? = null): ChartModel {
         val points = history.points.sortedBy { it.date }
         val (visible, hidden) = purchases.partition { it.date in history.from..history.to }
 
@@ -23,7 +24,8 @@ class ChartModelBuilder @Inject constructor() {
             first = minOf(pointDays.minOrNull() ?: Long.MAX_VALUE, markerDays.minOrNull() ?: Long.MAX_VALUE),
             last = maxOf(pointDays.maxOrNull() ?: Long.MIN_VALUE, markerDays.maxOrNull() ?: Long.MIN_VALUE),
         )
-        val yAxis = ValueAxis.covering(pointValues.toList() + markerValues)
+        val average = averagePrice?.toDouble()
+        val yAxis = ValueAxis.covering(pointValues.toList() + markerValues + listOfNotNull(average))
 
         val kept = minMaxIndices(pointValues, BUCKET_COUNT)
         return ChartModel(
@@ -34,6 +36,8 @@ class ChartModelBuilder @Inject constructor() {
             xTicks = xAxis.ticks(),
             markers = markerDays.indices.map { ChartMarker(xAxis.position(markerDays[it]), yAxis.position(markerValues[it])) },
             hiddenPurchaseCount = hidden.size,
+            averageY = average?.let(yAxis::position),
+            averageValue = average,
         )
     }
 

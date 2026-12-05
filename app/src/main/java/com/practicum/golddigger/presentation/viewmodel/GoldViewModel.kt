@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -90,10 +91,10 @@ class GoldViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val chart: StateFlow<ChartUiState> =
-        combine(history, portfolio.map { it?.metal to it?.purchases }.distinctUntilChanged()) { history, purchases ->
-            history to purchases
+        combine(history, portfolio.map { it?.toChartInputs() }.distinctUntilChanged()) { history, inputs ->
+            history to inputs
         }
-            .mapLatest { (history, purchases) -> chartState(history, purchases.first, purchases.second) }
+            .mapLatest { (history, inputs) -> chartState(history, inputs) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, ChartUiState.Loading)
 
     val state: StateFlow<GoldDiggerState> =
@@ -201,21 +202,19 @@ class GoldViewModel @Inject constructor(
         }
     }
 
-    private suspend fun chartState(
-        history: HistoryState,
-        metal: MetalType?,
-        purchases: List<Purchase>?,
-    ): ChartUiState = when (history) {
+    private suspend fun chartState(history: HistoryState, inputs: ChartInputs?): ChartUiState = when (history) {
         HistoryState.Loading -> ChartUiState.Loading
         is HistoryState.Failed -> ChartUiState.Error(history.error)
         is HistoryState.Loaded -> when {
-            metal != history.metal || purchases == null -> ChartUiState.Loading
+            inputs == null || inputs.metal != history.metal -> ChartUiState.Loading
             history.history.points.isEmpty() -> ChartUiState.Empty
             else -> withContext(chartDispatcher) {
-                ChartUiState.Ready(chartModelBuilder.build(history.history, purchases))
+                ChartUiState.Ready(chartModelBuilder.build(history.history, inputs.purchases, inputs.averagePrice))
             }
         }
     }
+
+    private fun Portfolio.toChartInputs() = ChartInputs(metal, purchases, summary.averagePrice)
 
     private fun openAddSheet() {
         updateAddSheet { sheet ->
@@ -300,6 +299,12 @@ class GoldViewModel @Inject constructor(
             val attempt: Int,
         ) : HistoryRequest
     }
+
+    private data class ChartInputs(
+        val metal: MetalType,
+        val purchases: List<Purchase>,
+        val averagePrice: BigDecimal?,
+    )
 
     private sealed interface HistoryState {
         data object Loading : HistoryState
