@@ -100,8 +100,10 @@ fun PriceGraph(
                     endY = bottom,
                 )
                 val lineStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                val gridStroke = 1.dp.toPx()
-                val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
+                val gridStroke = Stroke(
+                    width = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())),
+                )
                 val rimRadius = 6.dp.toPx()
                 val dotRadius = 4.dp.toPx()
                 val markerX = FloatArray(model.markers.size) { px(model.markers[it].x) }
@@ -115,14 +117,18 @@ fun PriceGraph(
                         .coerceIn(left, size.width - xTexts[it].size.width)
                 }
                 val xLabelTop = bottom + labelGap
-                val gridX = FloatArray(model.xTicks.size) { px(model.xTicks[it].x) }
+                val grid = Path().apply {
+                    model.xTicks.forEach { tick ->
+                        moveTo(px(tick.x), top)
+                        lineTo(px(tick.x), bottom)
+                    }
+                    moveTo(left, bottom)
+                    lineTo(right, bottom)
+                }
                 val yLabelLeft = FloatArray(yTexts.size) { left - labelGap - yTexts[it].size.width }
 
                 onDrawBehind {
-                    for (i in gridX.indices) {
-                        drawLine(gridColor, Offset(gridX[i], top), Offset(gridX[i], bottom), gridStroke, pathEffect = dash)
-                    }
-                    drawLine(gridColor, Offset(left, bottom), Offset(right, bottom), gridStroke, pathEffect = dash)
+                    drawPath(grid, gridColor, style = gridStroke)
 
                     for (i in yTexts.indices) {
                         drawText(yTexts[i], topLeft = Offset(yLabelLeft[i], yLabelTop[i]))
