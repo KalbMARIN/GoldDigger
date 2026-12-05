@@ -17,8 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,11 +35,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.component.AddGoldSheet
-import com.practicum.golddigger.presentation.component.DeleteConfirmationDialog
 import com.practicum.golddigger.presentation.component.EmptyState
 import com.practicum.golddigger.presentation.component.MetalSelector
 import com.practicum.golddigger.presentation.component.PriceCard
@@ -45,12 +47,12 @@ import com.practicum.golddigger.presentation.component.PriceChartCard
 import com.practicum.golddigger.presentation.component.PriceSheet
 import com.practicum.golddigger.presentation.component.PurchaseItem
 import com.practicum.golddigger.presentation.component.PurchasesHeader
+import com.practicum.golddigger.presentation.component.SummaryCard
 import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.messageRes
-import com.practicum.golddigger.presentation.component.SummaryCard
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,6 +86,20 @@ class MainActivity : ComponentActivity() {
                                     val message = resources.getString(event.error.messageRes())
                                     shownSnackbar?.cancel()
                                     shownSnackbar = launch { snackbarHostState.showSnackbar(message) }
+                                }
+
+                                is GoldEvent.PurchaseDeleted -> {
+                                    shownSnackbar?.cancel()
+                                    shownSnackbar = launch {
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = resources.getString(R.string.purchase_deleted),
+                                            actionLabel = resources.getString(R.string.undo),
+                                            duration = SnackbarDuration.Long,
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            viewModel.onAction(GoldAction.UndoDelete(event.purchase))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -127,8 +143,6 @@ class MainActivity : ComponentActivity() {
                         state = uiState,
                         onAction = { viewModel.onAction(it) }
                     )
-
-                    DeleteConfirmationDialog(state = uiState, onAction = viewModel::onAction)
                 }
             }
         }
@@ -205,7 +219,8 @@ fun PortfolioContentSection(
                 items(currentMetalPurchases, key = { it.id }) { purchase ->
                     PurchaseItem(
                         purchase = purchase,
-                        onLongClick = { onAction(GoldAction.RequestDelete(purchase)) }
+                        onClick = { onAction(GoldAction.EditPurchase(purchase)) },
+                        onLongClick = { onAction(GoldAction.DeletePurchase(purchase)) }
                     )
                 }
             }

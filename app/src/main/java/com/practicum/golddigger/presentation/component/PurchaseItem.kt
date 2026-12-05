@@ -29,6 +29,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PurchaseItem(
     purchase: Purchase,
+    onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
 
@@ -42,7 +43,7 @@ fun PurchaseItem(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
             .combinedClickable(
-                onClick = {},
+                onClick = onClick,
                 onLongClick = onLongClick
             ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

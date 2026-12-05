@@ -13,13 +13,13 @@ sealed interface GoldAction {
     data object OpenPriceDialog : GoldAction
     data object ClosePriceDialog : GoldAction
     data class SaveBankPrice(val text: String) : GoldAction
-    data class RequestDelete(val purchase: Purchase) : GoldAction
+    data class DeletePurchase(val purchase: Purchase) : GoldAction
+    data class UndoDelete(val purchase: Purchase) : GoldAction
+    data class EditPurchase(val purchase: Purchase) : GoldAction
     data object OpenDatePicker : GoldAction
     data object CloseDatePicker : GoldAction
     data class OnDateSelected(val timestamp: Long?) : GoldAction
-    data object HideDeleteDialog : GoldAction
-    data object ConfirmDelete : GoldAction
-    object RefreshPrices : GoldAction
+    data object RefreshPrices : GoldAction
     data class SelectMetal(val metal: MetalType) : GoldAction
     data class ChangeViewMode(val isGraphView: Boolean) : GoldAction
     data class SelectPeriod(val period: HistoryPeriod) : GoldAction

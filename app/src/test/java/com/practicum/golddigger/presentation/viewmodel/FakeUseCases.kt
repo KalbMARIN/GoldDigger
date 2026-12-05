@@ -16,15 +16,17 @@ import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import com.practicum.golddigger.domain.usecase.UpdatePurchaseUseCase
 import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -228,6 +230,34 @@ class FakeDeletePurchase(private val source: FakePortfolioSource) : DeletePurcha
     }
 }
 
+class FakeUpdatePurchase(private val source: FakePortfolioSource) : UpdatePurchaseUseCase {
+
+    val updated = mutableListOf<Purchase>()
+    var failure: DomainError? = null
+
+    override suspend fun invoke(purchase: Purchase): Outcome<Unit> {
+        failure?.let { return Outcome.Failure(it) }
+        updated += purchase
+        source.purchases.getValue(purchase.metal).update { list ->
+            list.map { if (it.id == purchase.id) purchase else it }
+        }
+        return Outcome.Success(Unit)
+    }
+}
+
+class FakeRestorePurchase(private val source: FakePortfolioSource) : RestorePurchaseUseCase {
+
+    val restored = mutableListOf<Purchase>()
+    var failure: DomainError? = null
+
+    override suspend fun invoke(purchase: Purchase): Outcome<Unit> {
+        failure?.let { return Outcome.Failure(it) }
+        restored += purchase
+        source.purchases.getValue(purchase.metal).update { it + purchase }
+        return Outcome.Success(Unit)
+    }
+}
+
 class FakeSaveBankRate(private val source: FakePortfolioSource) : SaveBankRateUseCase {
 
     val saved = mutableListOf<Pair<MetalType, BigDecimal?>>()
@@ -262,6 +292,8 @@ class FakeUseCases(
     val getPriceHistory = FakeGetPriceHistory(holdRequests)
     val addPurchase = FakeAddPurchase(source)
     val deletePurchase = FakeDeletePurchase(source)
+    val updatePurchase = FakeUpdatePurchase(source)
+    val restorePurchase = FakeRestorePurchase(source)
     val saveBankRate = FakeSaveBankRate(source)
 
     fun createViewModel() = GoldViewModel(
@@ -270,6 +302,8 @@ class FakeUseCases(
         getPriceHistory = getPriceHistory,
         addPurchase = addPurchase,
         deletePurchase = deletePurchase,
+        updatePurchase = updatePurchase,
+        restorePurchase = restorePurchase,
         saveBankRate = saveBankRate,
         clock = clock,
         chartModelBuilder = ChartModelBuilder(),

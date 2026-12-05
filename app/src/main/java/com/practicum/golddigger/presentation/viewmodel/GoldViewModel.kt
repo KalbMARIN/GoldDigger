@@ -17,7 +17,9 @@ import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import com.practicum.golddigger.domain.usecase.UpdatePurchaseUseCase
 import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
@@ -29,6 +31,7 @@ import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
 import com.practicum.golddigger.presentation.model.parseAmountInput
+import com.practicum.golddigger.presentation.model.rateInputText
 import com.practicum.golddigger.presentation.model.toUi
 import com.practicum.golddigger.presentation.model.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,6 +66,8 @@ class GoldViewModel @Inject constructor(
     private val getPriceHistory: GetPriceHistoryUseCase,
     private val addPurchase: AddPurchaseUseCase,
     private val deletePurchase: DeletePurchaseUseCase,
+    private val updatePurchase: UpdatePurchaseUseCase,
+    private val restorePurchase: RestorePurchaseUseCase,
     private val saveBankRate: SaveBankRateUseCase,
     private val clock: Clock,
     private val chartModelBuilder: ChartModelBuilder,
@@ -107,7 +112,6 @@ class GoldViewModel @Inject constructor(
                 nbrbRate = portfolio?.quotes?.nbrb,
                 addSheet = flags.addSheet,
                 isPriceDialogOpen = flags.isPriceDialogOpen,
-                purchaseToDelete = flags.purchaseToDelete,
                 isPriceLoading = flags.isPriceLoading,
                 isGraphView = flags.isGraphView,
                 chartPeriod = period,
@@ -150,7 +154,7 @@ class GoldViewModel @Inject constructor(
     fun onAction(action: GoldAction) {
         when (action) {
             GoldAction.OpenAddSheet -> openAddSheet()
-            GoldAction.CloseAddSheet -> updateAddSheet { it.copy(isSheetVisible = false) }
+            GoldAction.CloseAddSheet -> closeAddSheet()
             is GoldAction.OnWeightChanged -> updateAddSheet { it.copy(weight = action.weight) }
             is GoldAction.OnPriceChanged -> updateAddSheet { it.copy(price = action.price) }
             GoldAction.OpenDatePicker -> updateAddSheet { it.copy(isDatePickerOpen = true) }
@@ -162,9 +166,9 @@ class GoldViewModel @Inject constructor(
             GoldAction.ClosePriceDialog -> flags.update { it.copy(isPriceDialogOpen = false) }
             is GoldAction.SaveBankPrice -> saveBankPrice(action.text)
 
-            is GoldAction.RequestDelete -> flags.update { it.copy(purchaseToDelete = action.purchase) }
-            GoldAction.HideDeleteDialog -> flags.update { it.copy(purchaseToDelete = null) }
-            GoldAction.ConfirmDelete -> confirmDelete()
+            is GoldAction.DeletePurchase -> delete(action.purchase)
+            is GoldAction.UndoDelete -> restore(action.purchase)
+            is GoldAction.EditPurchase -> openEditSheet(action.purchase)
 
             GoldAction.RefreshPrices -> {
                 openPriceDialogAfterRefresh = true
@@ -224,6 +228,28 @@ class GoldViewModel @Inject constructor(
         }
     }
 
+    private fun openEditSheet(purchase: Purchase) {
+        flags.update {
+            it.copy(
+                addSheet = AddGoldState(
+                    weight = rateInputText(purchase.weightGrams),
+                    price = rateInputText(purchase.pricePerGram),
+                    date = purchase.date,
+                    isSheetVisible = true,
+                    editing = purchase,
+                ),
+            )
+        }
+    }
+
+    private fun closeAddSheet() {
+        if (flags.value.addSheet.isEditing) {
+            flags.update { it.copy(addSheet = newAddSheet()) }
+        } else {
+            updateAddSheet { it.copy(isSheetVisible = false) }
+        }
+    }
+
     private fun selectDate(utcMillis: Long?) {
         val millis = utcMillis ?: return
         if (!isSelectablePurchaseDate(millis, LocalDate.now(clock))) return
@@ -239,7 +265,13 @@ class GoldViewModel @Inject constructor(
 
         updateAddSheet { it.copy(isSaving = true) }
         viewModelScope.launch {
-            addPurchase(metal, weight, price, sheet.date)
+            val editing = sheet.editing
+            val outcome = if (editing != null) {
+                updatePurchase(editing.copy(weightGrams = weight, pricePerGram = price, date = sheet.date))
+            } else {
+                addPurchase(metal, weight, price, sheet.date)
+            }
+            outcome
                 .onSuccess { flags.update { it.copy(addSheet = newAddSheet()) } }
                 .onFailure { error ->
                     updateAddSheet { it.copy(isSaving = false) }
@@ -262,11 +294,17 @@ class GoldViewModel @Inject constructor(
         }
     }
 
-    private fun confirmDelete() {
-        val purchase = flags.value.purchaseToDelete ?: return
-        flags.update { it.copy(purchaseToDelete = null) }
+    private fun delete(purchase: Purchase) {
         viewModelScope.launch {
-            deletePurchase(purchase).onFailure { showError(it) }
+            deletePurchase(purchase)
+                .onSuccess { eventChannel.send(GoldEvent.PurchaseDeleted(purchase)) }
+                .onFailure { showError(it) }
+        }
+    }
+
+    private fun restore(purchase: Purchase) {
+        viewModelScope.launch {
+            restorePurchase(purchase).onFailure { showError(it) }
         }
     }
 
@@ -284,7 +322,6 @@ class GoldViewModel @Inject constructor(
     private data class ScreenFlags(
         val addSheet: AddGoldState,
         val isPriceDialogOpen: Boolean = false,
-        val purchaseToDelete: Purchase? = null,
         val isPriceLoading: Boolean = false,
         val isGraphView: Boolean = false,
     )

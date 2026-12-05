@@ -30,7 +30,11 @@ data class AddGoldState(
     val isSheetVisible: Boolean = false,
     val isDatePickerOpen: Boolean = false,
     val isSaving: Boolean = false,
+    val editing: Purchase? = null,
 ) {
+    val isEditing: Boolean
+        get() = editing != null
+
     val weightInput: AmountInput
         get() = parseAmountInput(weight)
 
@@ -52,11 +56,8 @@ data class GoldDiggerState(
     val nbrbRate: BigDecimal? = null,
     val addSheet: AddGoldState = AddGoldState(),
     val isPriceDialogOpen: Boolean = false,
-    val purchaseToDelete: Purchase? = null,
     val isPriceLoading: Boolean = false,
     val isGraphView: Boolean = false,
     val chartPeriod: HistoryPeriod = HistoryPeriod.ALL,
     val chart: ChartUiState = ChartUiState.Loading,
-) {
-    val isDeleteDialogVisible: Boolean get() = purchaseToDelete != null
-}
+)

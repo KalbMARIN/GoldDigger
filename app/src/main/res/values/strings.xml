@@ -25,4 +25,6 @@
         <item quantity="one">%d purchase before this period</item>
         <item quantity="other">%d purchases before this period</item>
     </plurals>
+    <string name="purchase_deleted">Purchase deleted</string>
+    <string name="undo">Undo</string>
 </resources>

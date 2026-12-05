@@ -11,8 +11,8 @@ import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
@@ -480,42 +480,6 @@ class GoldViewModelTest {
     }
 
     @Test
-    fun `confirm delete removes purchase and closes dialog`() = runTest {
-        val fakes = FakeUseCases()
-        val purchase = goldPurchase(weight = "10", price = "200")
-        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
-        val viewModel = fakes.createViewModel()
-
-        viewModel.onAction(GoldAction.RequestDelete(purchase))
-        assertEquals(purchase, viewModel.state.value.purchaseToDelete)
-        assertTrue(viewModel.state.value.isDeleteDialogVisible)
-
-        viewModel.onAction(GoldAction.ConfirmDelete)
-
-        assertEquals(listOf(purchase), fakes.deletePurchase.deleted)
-        assertTrue(viewModel.state.value.purchases.isEmpty())
-        assertNull(viewModel.state.value.purchaseToDelete)
-        assertFalse(viewModel.state.value.isDeleteDialogVisible)
-    }
-
-    @Test
-    fun `failed delete shows error`() = runTest {
-        val fakes = FakeUseCases().apply { deletePurchase.failure = DomainError.Storage }
-        val purchase = goldPurchase(weight = "10", price = "200")
-        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
-        val viewModel = fakes.createViewModel()
-        viewModel.onAction(GoldAction.RequestDelete(purchase))
-
-        viewModel.events.test {
-            viewModel.onAction(GoldAction.ConfirmDelete)
-
-            assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
-        }
-        assertEquals(listOf(purchase), viewModel.state.value.purchases)
-        assertFalse(viewModel.state.value.isDeleteDialogVisible)
-    }
-
-    @Test
     fun `failed history load shows no snackbar`() = runTest {
         val fakes = FakeUseCases().apply { getPriceHistory.failure = DomainError.Network }
         val viewModel = fakes.createViewModel()
@@ -541,22 +505,6 @@ class GoldViewModelTest {
             expectNoEvents()
         }
         assertTrue(fakes.refreshMarketRate.calls.first().cancelled)
-    }
-
-    @Test
-    fun `double confirm deletes once`() = runTest {
-        val fakes = FakeUseCases().apply { deletePurchase.gate = CompletableDeferred() }
-        val purchase = goldPurchase(weight = "10", price = "200")
-        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
-        val viewModel = fakes.createViewModel()
-        viewModel.onAction(GoldAction.RequestDelete(purchase))
-
-        viewModel.onAction(GoldAction.ConfirmDelete)
-        viewModel.onAction(GoldAction.ConfirmDelete)
-        fakes.deletePurchase.gate?.complete(Unit)
-
-        assertEquals(listOf(purchase), fakes.deletePurchase.deleted)
-        assertFalse(viewModel.state.value.isDeleteDialogVisible)
     }
 
     @Test
