@@ -53,6 +53,8 @@ import com.practicum.golddigger.presentation.component.SummaryCard
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -74,10 +76,13 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(viewModel, lifecycleOwner, resources) {
                     lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        var shownSnackbar: Job? = null
                         viewModel.events.collect { event ->
                             when (event) {
                                 is GoldEvent.ShowError -> {
-                                    snackbarHostState.showSnackbar(resources.getString(event.error.messageRes()))
+                                    val message = resources.getString(event.error.messageRes())
+                                    shownSnackbar?.cancel()
+                                    shownSnackbar = launch { snackbarHostState.showSnackbar(message) }
                                 }
                             }
                         }
