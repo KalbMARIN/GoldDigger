@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -134,7 +135,7 @@ class GoldViewModel @Inject constructor(
                 historyRetries,
             ) { metal, isGraphView, portfolio, period, retries ->
                 when {
-                    !isGraphView -> HistoryRequest.None
+                    !isGraphView -> HistoryRequest.Hidden
                     portfolio?.metal != metal -> HistoryRequest.Waiting
                     else -> HistoryRequest.Load(
                         metal = metal,
@@ -146,6 +147,7 @@ class GoldViewModel @Inject constructor(
                     )
                 }
             }
+                .filter { it != HistoryRequest.Hidden }
                 .distinctUntilChanged()
                 .collectLatest(::loadHistory)
         }
@@ -177,7 +179,6 @@ class GoldViewModel @Inject constructor(
 
             is GoldAction.SelectMetal -> {
                 if (action.metal == selectedMetal.value) return
-                history.value = HistoryState.Loading
                 selectedMetal.value = action.metal
             }
 
@@ -327,7 +328,7 @@ class GoldViewModel @Inject constructor(
     )
 
     private sealed interface HistoryRequest {
-        data object None : HistoryRequest
+        data object Hidden : HistoryRequest
         data object Waiting : HistoryRequest
         data class Load(
             val metal: MetalType,

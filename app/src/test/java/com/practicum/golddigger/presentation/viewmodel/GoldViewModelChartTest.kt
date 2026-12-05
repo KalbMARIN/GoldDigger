@@ -33,6 +33,50 @@ class GoldViewModelChartTest {
     }
 
     @Test
+    fun `going back to the chart keeps the loaded history`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = false))
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        assertEquals(1, fakes.getPriceHistory.calls.size)
+        assertTrue(viewModel.state.value.chart is ChartUiState.Ready)
+    }
+
+    @Test
+    fun `metal switched away and back in list view shows its chart again`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = false))
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.GOLD))
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        assertTrue(viewModel.state.value.chart is ChartUiState.Ready)
+    }
+
+    @Test
+    fun `metal switched in list view loads its history when the chart opens`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = false))
+
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), fakes.getPriceHistory.calls.map { it.metal })
+        assertEquals(ChartUiState.Loading, viewModel.state.value.chart)
+    }
+
+    @Test
     fun `default period is all`() = runTest {
         val fakes = FakeUseCases(holdRequests = true)
         val viewModel = fakes.createViewModel()
