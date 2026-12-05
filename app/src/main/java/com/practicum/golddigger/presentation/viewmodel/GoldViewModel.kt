@@ -29,6 +29,8 @@ import com.practicum.golddigger.presentation.model.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -113,7 +115,7 @@ class GoldViewModel @Inject constructor(
 
     fun onAction(action: GoldAction) {
         when (action) {
-            GoldAction.OpenAddSheet -> updateAddSheet { it.copy(isSheetVisible = true) }
+            GoldAction.OpenAddSheet -> openAddSheet()
             GoldAction.CloseAddSheet -> updateAddSheet { it.copy(isSheetVisible = false) }
             is GoldAction.OnWeightChanged -> updateAddSheet { it.copy(weight = action.weight) }
             is GoldAction.OnPriceChanged -> updateAddSheet { it.copy(price = action.price) }
@@ -158,14 +160,21 @@ class GoldViewModel @Inject constructor(
     private suspend fun loadHistory(request: HistoryRequest) {
         when (request) {
             HistoryRequest.None -> flags.update { it.copy(isHistoryLoading = false) }
-            HistoryRequest.Waiting -> flags.update { it.copy(isHistoryLoading = true) }
+            HistoryRequest.Waiting -> flags.update { it.copy(isHistoryLoading = true, priceHistory = emptyList()) }
             is HistoryRequest.Load -> {
                 flags.update { it.copy(isHistoryLoading = true) }
                 getPriceHistory(request.metal, request.firstPurchaseDate)
                     .onSuccess { history -> flags.update { it.copy(priceHistory = history) } }
-                    .onFailure { showError(it) }
                 flags.update { it.copy(isHistoryLoading = false) }
             }
+        }
+    }
+
+    private fun openAddSheet() {
+        updateAddSheet { sheet ->
+            val untouched = sheet.weight.isEmpty() && sheet.price.isEmpty()
+            val date = if (untouched) LocalDate.now(clock) else sheet.date
+            sheet.copy(isSheetVisible = true, date = date)
         }
     }
 
@@ -209,14 +218,14 @@ class GoldViewModel @Inject constructor(
 
     private fun confirmDelete() {
         val purchase = flags.value.purchaseToDelete ?: return
+        flags.update { it.copy(purchaseToDelete = null) }
         viewModelScope.launch {
-            val outcome = deletePurchase(purchase)
-            flags.update { it.copy(purchaseToDelete = null) }
-            outcome.onFailure { showError(it) }
+            deletePurchase(purchase).onFailure { showError(it) }
         }
     }
 
     private suspend fun showError(error: DomainError) {
+        currentCoroutineContext().ensureActive()
         eventChannel.send(GoldEvent.ShowError(error))
     }
 

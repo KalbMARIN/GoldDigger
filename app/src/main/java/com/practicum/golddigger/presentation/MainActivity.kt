@@ -88,10 +88,7 @@ class MainActivity : ComponentActivity() {
                         viewModel.events.collect { event ->
                             when (event) {
                                 is GoldEvent.ShowError -> {
-                                    val message = resources.getString(event.error.messageRes())
-                                    if (snackbarHostState.currentSnackbarData?.visuals?.message != message) {
-                                        snackbarHostState.showSnackbar(message)
-                                    }
+                                    snackbarHostState.showSnackbar(resources.getString(event.error.messageRes()))
                                 }
                             }
                         }

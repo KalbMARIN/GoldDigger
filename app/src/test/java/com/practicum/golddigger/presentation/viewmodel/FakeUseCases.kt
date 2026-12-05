@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import java.math.BigDecimal
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 val TODAY: LocalDate = LocalDate.of(2026, 12, 4)
@@ -72,6 +74,7 @@ class FakeRefreshMarketRate(
 
     val calls = mutableListOf<RefreshCall>()
     var failure: DomainError? = null
+    var failOnCancel = false
 
     override suspend fun invoke(metal: MetalType): Outcome<Unit> {
         val call = RefreshCall(metal, source)
@@ -81,6 +84,7 @@ class FakeRefreshMarketRate(
             return call.response.await()
         } catch (e: CancellationException) {
             call.cancelled = true
+            if (failOnCancel) return Outcome.Failure(DomainError.Network)
             throw e
         }
     }
@@ -105,12 +109,14 @@ class RefreshCall(
 
 class FakeGetPriceHistory(private val hold: Boolean) : GetPriceHistoryUseCase {
 
+    var failure: DomainError? = null
+
     val calls = mutableListOf<HistoryCall>()
 
     override suspend fun invoke(metal: MetalType, firstPurchaseDate: LocalDate?): Outcome<List<PricePoint>> {
         val call = HistoryCall(metal, firstPurchaseDate)
         calls += call
-        if (!hold) return Outcome.Success(emptyList())
+        if (!hold) return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(emptyList())
         try {
             return call.response.await()
         } catch (e: CancellationException) {
@@ -176,9 +182,11 @@ class FakeAddPurchase(private val source: FakePortfolioSource) : AddPurchaseUseC
 class FakeDeletePurchase(private val source: FakePortfolioSource) : DeletePurchaseUseCase {
 
     val deleted = mutableListOf<Purchase>()
+    var gate: CompletableDeferred<Unit>? = null
     var failure: DomainError? = null
 
     override suspend fun invoke(purchase: Purchase): Outcome<Unit> {
+        gate?.await()
         failure?.let { return Outcome.Failure(it) }
         deleted += purchase
         source.purchases.getValue(purchase.metal).update { it - purchase }
@@ -199,7 +207,19 @@ class FakeSaveBankRate(private val source: FakePortfolioSource) : SaveBankRateUs
     }
 }
 
-class FakeUseCases(holdRequests: Boolean = false) {
+class MutableClock(var instant: Instant, private val zone: ZoneId = ZoneOffset.UTC) : Clock() {
+
+    override fun getZone(): ZoneId = zone
+
+    override fun withZone(zone: ZoneId): Clock = MutableClock(instant, zone)
+
+    override fun instant(): Instant = instant
+}
+
+class FakeUseCases(
+    holdRequests: Boolean = false,
+    private val clock: Clock = fixedClock,
+) {
 
     val source = FakePortfolioSource()
     val observePortfolio = FakeObservePortfolio(source)
@@ -216,6 +236,6 @@ class FakeUseCases(holdRequests: Boolean = false) {
         addPurchase = addPurchase,
         deletePurchase = deletePurchase,
         saveBankRate = saveBankRate,
-        clock = fixedClock,
+        clock = clock,
     )
 }

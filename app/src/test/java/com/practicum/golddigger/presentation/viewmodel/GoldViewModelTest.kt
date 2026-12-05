@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
+import java.time.Duration
 import java.time.LocalDate
 
 class GoldViewModelTest {
@@ -449,6 +450,78 @@ class GoldViewModelTest {
         }
         assertEquals(listOf(purchase), viewModel.state.value.purchases)
         assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    }
+
+    @Test
+    fun `failed history load shows no snackbar`() = runTest {
+        val fakes = FakeUseCases().apply { getPriceHistory.failure = DomainError.Network }
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+            expectNoEvents()
+        }
+        assertEquals(2, fakes.getPriceHistory.calls.size)
+        assertFalse(viewModel.state.value.isHistoryLoading)
+    }
+
+    @Test
+    fun `refresh failing after cancellation shows no error`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true).apply { refreshMarketRate.failOnCancel = true }
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+            expectNoEvents()
+        }
+        assertTrue(fakes.refreshMarketRate.calls.first().cancelled)
+    }
+
+    @Test
+    fun `double confirm deletes once`() = runTest {
+        val fakes = FakeUseCases().apply { deletePurchase.gate = CompletableDeferred() }
+        val purchase = goldPurchase(weight = "10", price = "200")
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(purchase)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.RequestDelete(purchase))
+
+        viewModel.onAction(GoldAction.ConfirmDelete)
+        viewModel.onAction(GoldAction.ConfirmDelete)
+        fakes.deletePurchase.gate?.complete(Unit)
+
+        assertEquals(listOf(purchase), fakes.deletePurchase.deleted)
+        assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    }
+
+    @Test
+    fun `untouched add sheet opens with current date`() = runTest {
+        val clock = MutableClock(fixedClock.instant())
+        val viewModel = FakeUseCases(clock = clock).createViewModel()
+        viewModel.onAction(GoldAction.OpenAddSheet)
+        viewModel.onAction(GoldAction.CloseAddSheet)
+
+        clock.instant = clock.instant.plus(Duration.ofDays(1))
+        viewModel.onAction(GoldAction.OpenAddSheet)
+
+        assertEquals(TODAY.plusDays(1), viewModel.state.value.addSheet.date)
+    }
+
+    @Test
+    fun `filled add sheet keeps its date on reopen`() = runTest {
+        val clock = MutableClock(fixedClock.instant())
+        val viewModel = FakeUseCases(clock = clock).createViewModel()
+        viewModel.onAction(GoldAction.OpenAddSheet)
+        viewModel.onAction(GoldAction.OnWeightChanged("10"))
+        viewModel.onAction(GoldAction.CloseAddSheet)
+
+        clock.instant = clock.instant.plus(Duration.ofDays(1))
+        viewModel.onAction(GoldAction.OpenAddSheet)
+
+        assertEquals(TODAY, viewModel.state.value.addSheet.date)
+        assertEquals("10", viewModel.state.value.addSheet.weight)
     }
 
     private fun goldPurchase(
