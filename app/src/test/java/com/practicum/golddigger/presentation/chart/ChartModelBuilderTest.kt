@@ -61,6 +61,24 @@ class ChartModelBuilderTest {
     }
 
     @Test
+    fun `price summary comes from market points only`() {
+        val purchase = Purchase(
+            metal = MetalType.GOLD,
+            weightGrams = BigDecimal.ONE,
+            pricePerGram = BigDecimal("500"),
+            date = LocalDate.parse("2026-12-02"),
+        )
+        val model = builder.build(
+            history("2026-12-03" to "350.5", "2026-12-01" to "340", "2026-12-02" to "367"),
+            listOf(purchase),
+        )
+
+        assertEquals(BigDecimal("340"), model.lowPrice)
+        assertEquals(BigDecimal("367"), model.highPrice)
+        assertEquals(BigDecimal("350.5"), model.lastPrice)
+    }
+
+    @Test
     fun `y range is padded by a tenth of the spread`() {
         val model = builder.build(history("2026-12-01" to "340", "2026-12-02" to "367"), emptyList())
 

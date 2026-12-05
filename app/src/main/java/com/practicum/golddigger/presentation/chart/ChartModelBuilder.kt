@@ -38,6 +38,9 @@ class ChartModelBuilder @Inject constructor() {
             hiddenPurchaseCount = hidden.size,
             averageY = average?.let(yAxis::position),
             averageValue = average,
+            lowPrice = points.minOfOrNull { it.pricePerGram },
+            highPrice = points.maxOfOrNull { it.pricePerGram },
+            lastPrice = points.lastOrNull()?.pricePerGram,
         )
     }
 

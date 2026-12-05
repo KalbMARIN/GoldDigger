@@ -1,5 +1,6 @@
 package com.practicum.golddigger.presentation.chart
 
+import java.math.BigDecimal
 import java.time.LocalDate
 
 class ChartModel(
@@ -12,6 +13,9 @@ class ChartModel(
     val hiddenPurchaseCount: Int,
     val averageY: Float?,
     val averageValue: Double?,
+    val lowPrice: BigDecimal?,
+    val highPrice: BigDecimal?,
+    val lastPrice: BigDecimal?,
 )
 
 data class YTick(val value: Double, val y: Float)
