@@ -2,16 +2,6 @@
 <issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
 
     <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="                    String.format(&quot;%.0f&quot;, priceValue),"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/practicum/golddigger/presentation/component/PriceGraph.kt"
-            line="129"
-            column="21"/>
-    </issue>
-    <issue
         id="UnusedResources"
         message="The resource `R.drawable.ic_launcher_background` appears to be unused"
         errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
