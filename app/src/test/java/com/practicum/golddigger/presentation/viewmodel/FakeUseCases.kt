@@ -1,7 +1,9 @@
 package com.practicum.golddigger.presentation.viewmodel
 
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
+import com.practicum.golddigger.domain.model.PriceHistory
 import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.model.RateQuotes
@@ -134,10 +136,14 @@ class FakeGetPriceHistory(private val hold: Boolean) : GetPriceHistoryUseCase {
 
     val calls = mutableListOf<HistoryCall>()
 
-    override suspend fun invoke(metal: MetalType, firstPurchaseDate: LocalDate?): Outcome<List<PricePoint>> {
-        val call = HistoryCall(metal, firstPurchaseDate)
+    override suspend fun invoke(
+        metal: MetalType,
+        period: HistoryPeriod,
+        firstPurchaseDate: LocalDate?,
+    ): Outcome<PriceHistory> {
+        val call = HistoryCall(metal, period, firstPurchaseDate)
         calls += call
-        if (!hold) return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(emptyList())
+        if (!hold) return failure?.let { Outcome.Failure(it) } ?: Outcome.Success(emptyHistory())
         try {
             return call.response.await()
         } catch (e: CancellationException) {
@@ -147,21 +153,21 @@ class FakeGetPriceHistory(private val hold: Boolean) : GetPriceHistoryUseCase {
     }
 }
 
+fun emptyHistory() = PriceHistory(TODAY.minusMonths(1), TODAY, emptyList())
+
 class HistoryCall(
     val metal: MetalType,
+    val period: HistoryPeriod,
     val firstPurchaseDate: LocalDate?,
 ) {
-    val response = CompletableDeferred<Outcome<List<PricePoint>>>()
+    val response = CompletableDeferred<Outcome<PriceHistory>>()
     var cancelled = false
 
     fun respond(vararg prices: String) {
-        response.complete(
-            Outcome.Success(
-                prices.mapIndexed { index, price ->
-                    PricePoint(TODAY.minusDays((prices.size - 1 - index).toLong()), BigDecimal(price))
-                },
-            ),
-        )
+        val points = prices.mapIndexed { index, price ->
+            PricePoint(TODAY.minusDays((prices.size - 1 - index).toLong()), BigDecimal(price))
+        }
+        response.complete(Outcome.Success(PriceHistory(TODAY.minusMonths(1), TODAY, points)))
     }
 }
 

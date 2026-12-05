@@ -2,8 +2,11 @@ package com.practicum.golddigger.domain.usecase
 
 import com.practicum.golddigger.domain.fake.FakeMarketRateRepository
 import com.practicum.golddigger.domain.fake.FakeMarketRateRepository.Request
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.PriceHistory
 import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -18,26 +21,62 @@ class GetPriceHistoryUseCaseTest {
     private val today = LocalDate.parse("2026-12-04")
 
     @Test
-    fun `starts ten days before first purchase`() = runTest {
-        val points = listOf(PricePoint(LocalDate.parse("2026-06-10"), BigDecimal(200)))
+    fun `returns points with the requested range`() = runTest {
+        val points = listOf(PricePoint(LocalDate.parse("2026-12-01"), BigDecimal(200)))
         repository.historyResult = Outcome.Success(points)
 
-        val outcome = useCase(MetalType.GOLD, LocalDate.parse("2026-06-10"))
+        val outcome = useCase(MetalType.GOLD, HistoryPeriod.MONTH, firstPurchaseDate = null)
 
-        assertEquals(Outcome.Success(points), outcome)
+        assertEquals(Outcome.Success(PriceHistory(LocalDate.parse("2026-11-04"), today, points)), outcome)
         assertEquals(
-            listOf(Request(MetalType.GOLD, LocalDate.parse("2026-05-31"), today)),
+            listOf(Request(MetalType.GOLD, LocalDate.parse("2026-11-04"), today)),
             repository.historyRequests,
         )
     }
 
     @Test
-    fun `defaults to last thirty days without purchases`() = runTest {
-        useCase(MetalType.SILVER, null)
+    fun `fixed periods ignore first purchase date`() = runTest {
+        val firstPurchase = LocalDate.parse("2020-01-01")
+
+        useCase(MetalType.GOLD, HistoryPeriod.HALF_YEAR, firstPurchase)
+        useCase(MetalType.GOLD, HistoryPeriod.YEAR, firstPurchase)
 
         assertEquals(
-            listOf(Request(MetalType.SILVER, LocalDate.parse("2026-11-04"), today)),
+            listOf(LocalDate.parse("2026-06-04"), LocalDate.parse("2025-12-04")),
+            repository.historyRequests.map { it.from },
+        )
+    }
+
+    @Test
+    fun `all starts at first purchase`() = runTest {
+        useCase(MetalType.SILVER, HistoryPeriod.ALL, LocalDate.parse("2024-03-01"))
+
+        assertEquals(
+            listOf(Request(MetalType.SILVER, LocalDate.parse("2024-03-01"), today)),
             repository.historyRequests,
         )
+    }
+
+    @Test
+    fun `all is never shorter than a month`() = runTest {
+        useCase(MetalType.GOLD, HistoryPeriod.ALL, LocalDate.parse("2026-11-20"))
+
+        assertEquals(LocalDate.parse("2026-11-04"), repository.historyRequests.single().from)
+    }
+
+    @Test
+    fun `all without purchases covers five years`() = runTest {
+        useCase(MetalType.GOLD, HistoryPeriod.ALL, firstPurchaseDate = null)
+
+        assertEquals(LocalDate.parse("2021-12-04"), repository.historyRequests.single().from)
+    }
+
+    @Test
+    fun `failure passes through`() = runTest {
+        repository.historyResult = Outcome.Failure(DomainError.Network)
+
+        val outcome = useCase(MetalType.GOLD, HistoryPeriod.YEAR, firstPurchaseDate = null)
+
+        assertEquals(Outcome.Failure(DomainError.Network), outcome)
     }
 }

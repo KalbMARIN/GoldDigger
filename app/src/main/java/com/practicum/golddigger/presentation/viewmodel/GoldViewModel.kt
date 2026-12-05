@@ -2,6 +2,7 @@ package com.practicum.golddigger.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
 import com.practicum.golddigger.domain.model.PricePoint
@@ -159,8 +160,8 @@ class GoldViewModel @Inject constructor(
             HistoryRequest.Waiting -> flags.update { it.copy(isHistoryLoading = true, priceHistory = emptyList()) }
             is HistoryRequest.Load -> {
                 flags.update { it.copy(isHistoryLoading = true) }
-                getPriceHistory(request.metal, request.firstPurchaseDate)
-                    .onSuccess { history -> flags.update { it.copy(priceHistory = history) } }
+                getPriceHistory(request.metal, HistoryPeriod.ALL, request.firstPurchaseDate)
+                    .onSuccess { history -> flags.update { it.copy(priceHistory = history.points) } }
                 flags.update { it.copy(isHistoryLoading = false) }
             }
         }
