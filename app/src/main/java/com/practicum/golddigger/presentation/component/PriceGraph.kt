@@ -54,7 +54,7 @@ fun PriceGraph(
     val xLabels = remember(model, locale) { xLabels(model, locale) }
     val textMeasurer = rememberTextMeasurer()
 
-    val progress = remember(model) { Animatable(0f) }
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(progress) {
         progress.animateTo(1f, tween(APPEAR_DURATION_MILLIS, easing = LinearOutSlowInEasing))
     }
@@ -68,8 +68,11 @@ fun PriceGraph(
                 val labelGap = 6.dp.toPx()
                 val lineHeight = (yTexts + xTexts).maxOfOrNull { it.size.height }?.toFloat() ?: 0f
 
-                val left = (yTexts.maxOfOrNull { it.size.width } ?: 0) + labelGap
-                val right = size.width - 4.dp.toPx()
+                val rimRadius = 6.dp.toPx()
+                val dotRadius = 4.dp.toPx()
+                val gutter = (yTexts.maxOfOrNull { it.size.width } ?: 0) + labelGap
+                val left = gutter + rimRadius
+                val right = size.width - rimRadius
                 val top = lineHeight / 2
                 val bottom = size.height - lineHeight - labelGap
                 val plotWidth = right - left
@@ -107,8 +110,6 @@ fun PriceGraph(
                     width = 1.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())),
                 )
-                val rimRadius = 6.dp.toPx()
-                val dotRadius = 4.dp.toPx()
                 val markerX = FloatArray(model.markers.size) { px(model.markers[it].x) }
                 val markerY = FloatArray(model.markers.size) { py(model.markers[it].y) }
                 val yLabelTop = FloatArray(yTexts.size) {
@@ -144,7 +145,7 @@ fun PriceGraph(
                     moveTo(left, bottom)
                     lineTo(right, bottom)
                 }
-                val yLabelLeft = FloatArray(yTexts.size) { left - labelGap - yTexts[it].size.width }
+                val yLabelLeft = FloatArray(yTexts.size) { gutter - labelGap - yTexts[it].size.width }
 
                 onDrawBehind {
                     drawPath(grid, gridColor, style = gridStroke)
