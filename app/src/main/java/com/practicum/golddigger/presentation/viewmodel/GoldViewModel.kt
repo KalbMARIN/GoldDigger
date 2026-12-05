@@ -2,10 +2,11 @@ package com.practicum.golddigger.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.practicum.golddigger.domain.dispatcher.DefaultDispatcher
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
-import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.model.PriceHistory
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
@@ -17,10 +18,12 @@ import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
 import com.practicum.golddigger.presentation.format.utcMillisToLocalDate
 import com.practicum.golddigger.presentation.model.AddGoldState
 import com.practicum.golddigger.presentation.model.AmountInput
+import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
@@ -29,6 +32,8 @@ import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.toUi
 import com.practicum.golddigger.presentation.model.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -40,10 +45,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -57,6 +64,8 @@ class GoldViewModel @Inject constructor(
     private val deletePurchase: DeletePurchaseUseCase,
     private val saveBankRate: SaveBankRateUseCase,
     private val clock: Clock,
+    private val chartModelBuilder: ChartModelBuilder,
+    @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val selectedMetal = MutableStateFlow(MetalType.GOLD)
@@ -64,6 +73,12 @@ class GoldViewModel @Inject constructor(
     private val flags = MutableStateFlow(ScreenFlags(addSheet = newAddSheet()))
 
     private val refreshTicks = MutableStateFlow(0)
+
+    private val chartPeriod = MutableStateFlow(HistoryPeriod.ALL)
+
+    private val historyRetries = MutableStateFlow(0)
+
+    private val history = MutableStateFlow<HistoryState>(HistoryState.Loading)
 
     private var openPriceDialogAfterRefresh = false
 
@@ -73,8 +88,16 @@ class GoldViewModel @Inject constructor(
     private val portfolio: StateFlow<Portfolio?> = observePortfolio(selectedMetal)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val chart: StateFlow<ChartUiState> =
+        combine(history, portfolio.map { it?.metal to it?.purchases }.distinctUntilChanged()) { history, purchases ->
+            history to purchases
+        }
+            .mapLatest { (history, purchases) -> chartState(history, purchases.first, purchases.second) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ChartUiState.Loading)
+
     val state: StateFlow<GoldDiggerState> =
-        combine(selectedMetal, portfolio, flags) { metal, portfolio, flags ->
+        combine(selectedMetal, portfolio, flags, chartPeriod, chart) { metal, portfolio, flags, period, chart ->
             GoldDiggerState(
                 selectedMetal = portfolio?.metal ?: metal,
                 purchases = portfolio?.purchases.orEmpty(),
@@ -85,9 +108,9 @@ class GoldViewModel @Inject constructor(
                 isPriceDialogOpen = flags.isPriceDialogOpen,
                 purchaseToDelete = flags.purchaseToDelete,
                 isPriceLoading = flags.isPriceLoading,
-                isHistoryLoading = flags.isHistoryLoading,
                 isGraphView = flags.isGraphView,
-                priceHistory = flags.priceHistory,
+                chartPeriod = period,
+                chart = chart,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, GoldDiggerState())
 
@@ -98,11 +121,24 @@ class GoldViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            combine(selectedMetal, flags.map { it.isGraphView }, portfolio) { metal, isGraphView, portfolio ->
+            combine(
+                selectedMetal,
+                flags.map { it.isGraphView },
+                portfolio,
+                chartPeriod,
+                historyRetries,
+            ) { metal, isGraphView, portfolio, period, retries ->
                 when {
                     !isGraphView -> HistoryRequest.None
                     portfolio?.metal != metal -> HistoryRequest.Waiting
-                    else -> HistoryRequest.Load(metal, portfolio.purchases.minOfOrNull { it.date })
+                    else -> HistoryRequest.Load(
+                        metal = metal,
+                        period = period,
+                        firstPurchaseDate = portfolio.purchases
+                            .takeIf { period == HistoryPeriod.ALL }
+                            ?.minOfOrNull { it.date },
+                        attempt = retries,
+                    )
                 }
             }
                 .distinctUntilChanged()
@@ -136,11 +172,13 @@ class GoldViewModel @Inject constructor(
 
             is GoldAction.SelectMetal -> {
                 if (action.metal == selectedMetal.value) return
-                flags.update { it.copy(priceHistory = emptyList()) }
+                history.value = HistoryState.Loading
                 selectedMetal.value = action.metal
             }
 
             is GoldAction.ChangeViewMode -> flags.update { it.copy(isGraphView = action.isGraphView) }
+            is GoldAction.SelectPeriod -> chartPeriod.value = action.period
+            GoldAction.RetryHistory -> historyRetries.update { it + 1 }
         }
     }
 
@@ -155,14 +193,26 @@ class GoldViewModel @Inject constructor(
     }
 
     private suspend fun loadHistory(request: HistoryRequest) {
-        when (request) {
-            HistoryRequest.None -> flags.update { it.copy(isHistoryLoading = false) }
-            HistoryRequest.Waiting -> flags.update { it.copy(isHistoryLoading = true, priceHistory = emptyList()) }
-            is HistoryRequest.Load -> {
-                flags.update { it.copy(isHistoryLoading = true) }
-                getPriceHistory(request.metal, HistoryPeriod.ALL, request.firstPurchaseDate)
-                    .onSuccess { history -> flags.update { it.copy(priceHistory = history.points) } }
-                flags.update { it.copy(isHistoryLoading = false) }
+        history.value = HistoryState.Loading
+        if (request !is HistoryRequest.Load) return
+        history.value = when (val outcome = getPriceHistory(request.metal, request.period, request.firstPurchaseDate)) {
+            is Outcome.Success -> HistoryState.Loaded(request.metal, outcome.value)
+            is Outcome.Failure -> HistoryState.Failed(outcome.error)
+        }
+    }
+
+    private suspend fun chartState(
+        history: HistoryState,
+        metal: MetalType?,
+        purchases: List<Purchase>?,
+    ): ChartUiState = when (history) {
+        HistoryState.Loading -> ChartUiState.Loading
+        is HistoryState.Failed -> ChartUiState.Error(history.error)
+        is HistoryState.Loaded -> when {
+            metal != history.metal || purchases == null -> ChartUiState.Loading
+            history.history.points.isEmpty() -> ChartUiState.Empty
+            else -> withContext(chartDispatcher) {
+                ChartUiState.Ready(chartModelBuilder.build(history.history, purchases))
             }
         }
     }
@@ -237,14 +287,23 @@ class GoldViewModel @Inject constructor(
         val isPriceDialogOpen: Boolean = false,
         val purchaseToDelete: Purchase? = null,
         val isPriceLoading: Boolean = false,
-        val isHistoryLoading: Boolean = false,
         val isGraphView: Boolean = false,
-        val priceHistory: List<PricePoint> = emptyList(),
     )
 
     private sealed interface HistoryRequest {
         data object None : HistoryRequest
         data object Waiting : HistoryRequest
-        data class Load(val metal: MetalType, val firstPurchaseDate: LocalDate?) : HistoryRequest
+        data class Load(
+            val metal: MetalType,
+            val period: HistoryPeriod,
+            val firstPurchaseDate: LocalDate?,
+            val attempt: Int,
+        ) : HistoryRequest
+    }
+
+    private sealed interface HistoryState {
+        data object Loading : HistoryState
+        data class Failed(val error: DomainError) : HistoryState
+        data class Loaded(val metal: MetalType, val history: PriceHistory) : HistoryState
     }
 }

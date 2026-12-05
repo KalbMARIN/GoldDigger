@@ -1,8 +1,8 @@
 package com.practicum.golddigger.presentation.model
 
 import androidx.compose.runtime.Immutable
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.portfolio.RateSource
 import java.math.BigDecimal
@@ -54,9 +54,9 @@ data class GoldDiggerState(
     val isPriceDialogOpen: Boolean = false,
     val purchaseToDelete: Purchase? = null,
     val isPriceLoading: Boolean = false,
-    val isHistoryLoading: Boolean = false,
     val isGraphView: Boolean = false,
-    val priceHistory: List<PricePoint> = emptyList(),
+    val chartPeriod: HistoryPeriod = HistoryPeriod.ALL,
+    val chart: ChartUiState = ChartUiState.Loading,
 ) {
     val isDeleteDialogVisible: Boolean get() = purchaseToDelete != null
 }

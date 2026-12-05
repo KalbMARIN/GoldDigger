@@ -17,8 +17,10 @@ import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
+import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
@@ -169,6 +172,10 @@ class HistoryCall(
         }
         response.complete(Outcome.Success(PriceHistory(TODAY.minusMonths(1), TODAY, points)))
     }
+
+    fun fail(error: DomainError) {
+        response.complete(Outcome.Failure(error))
+    }
 }
 
 data class AddedPurchase(
@@ -246,6 +253,7 @@ class MutableClock(var instant: Instant, private val zone: ZoneId = ZoneOffset.U
 class FakeUseCases(
     holdRequests: Boolean = false,
     private val clock: Clock = fixedClock,
+    private val chartDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
 ) {
 
     val source = FakePortfolioSource()
@@ -264,5 +272,7 @@ class FakeUseCases(
         deletePurchase = deletePurchase,
         saveBankRate = saveBankRate,
         clock = clock,
+        chartModelBuilder = ChartModelBuilder(),
+        chartDispatcher = chartDispatcher,
     )
 }

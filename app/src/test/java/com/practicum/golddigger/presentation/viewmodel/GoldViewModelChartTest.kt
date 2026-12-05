@@ -1,0 +1,170 @@
+package com.practicum.golddigger.presentation.viewmodel
+
+import com.practicum.golddigger.MainDispatcherRule
+import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.presentation.model.ChartUiState
+import com.practicum.golddigger.presentation.model.GoldAction
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.math.BigDecimal
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GoldViewModelChartTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `chart is not requested in list view`() = runTest {
+        val fakes = FakeUseCases()
+
+        fakes.createViewModel()
+
+        assertTrue(fakes.getPriceHistory.calls.isEmpty())
+    }
+
+    @Test
+    fun `default period is all`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        assertEquals(HistoryPeriod.ALL, viewModel.state.value.chartPeriod)
+        assertEquals(listOf(HistoryPeriod.ALL), fakes.getPriceHistory.calls.map { it.period })
+    }
+
+    @Test
+    fun `chart shows loading while history is requested`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        assertEquals(ChartUiState.Loading, viewModel.state.value.chart)
+    }
+
+    @Test
+    fun `loaded history becomes a chart`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+
+        val chart = viewModel.state.value.chart as ChartUiState.Ready
+        assertEquals(2, chart.model.xs.size)
+    }
+
+    @Test
+    fun `history without points is empty`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        fakes.getPriceHistory.calls.single().respond()
+
+        assertEquals(ChartUiState.Empty, viewModel.state.value.chart)
+    }
+
+    @Test
+    fun `failed history shows error and retry loads again`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        fakes.getPriceHistory.calls.single().fail(DomainError.Network)
+        assertEquals(ChartUiState.Error(DomainError.Network), viewModel.state.value.chart)
+
+        viewModel.onAction(GoldAction.RetryHistory)
+        assertEquals(ChartUiState.Loading, viewModel.state.value.chart)
+        fakes.getPriceHistory.calls.last().respond("200.0", "210.0")
+
+        assertEquals(2, fakes.getPriceHistory.calls.size)
+        assertTrue(viewModel.state.value.chart is ChartUiState.Ready)
+    }
+
+    @Test
+    fun `retry while loading replaces the running request`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        viewModel.onAction(GoldAction.RetryHistory)
+
+        val (first, second) = fakes.getPriceHistory.calls
+        assertTrue(first.cancelled)
+        assertTrue(!second.cancelled)
+    }
+
+    @Test
+    fun `selected period is requested and kept across metals`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        viewModel.onAction(GoldAction.SelectPeriod(HistoryPeriod.YEAR))
+        viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+        val last = fakes.getPriceHistory.calls.last()
+        assertEquals(MetalType.SILVER, last.metal)
+        assertEquals(HistoryPeriod.YEAR, last.period)
+        assertEquals(HistoryPeriod.YEAR, viewModel.state.value.chartPeriod)
+    }
+
+    @Test
+    fun `switching period cancels the stale request`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        viewModel.onAction(GoldAction.SelectPeriod(HistoryPeriod.MONTH))
+        val (stale, current) = fakes.getPriceHistory.calls
+        stale.respond("1.0", "1.1", "1.2")
+        current.respond("200.0", "210.0")
+
+        assertTrue(stale.cancelled)
+        val chart = viewModel.state.value.chart as ChartUiState.Ready
+        assertEquals(2, chart.model.xs.size)
+    }
+
+    @Test
+    fun `new purchase in a fixed period updates markers without reloading`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.SelectPeriod(HistoryPeriod.MONTH))
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(
+            Purchase(id = 1, metal = MetalType.GOLD, weightGrams = BigDecimal.ONE, pricePerGram = BigDecimal("205"), date = TODAY),
+        )
+
+        assertEquals(1, fakes.getPriceHistory.calls.size)
+        val chart = viewModel.state.value.chart as ChartUiState.Ready
+        assertEquals(1, chart.model.markers.size)
+    }
+
+    @Test
+    fun `chart model is built on the injected dispatcher`() = runTest {
+        val chartDispatcher = StandardTestDispatcher(testScheduler)
+        val fakes = FakeUseCases(holdRequests = true, chartDispatcher = chartDispatcher)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+        assertEquals(ChartUiState.Loading, viewModel.state.value.chart)
+
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.chart is ChartUiState.Ready)
+    }
+}

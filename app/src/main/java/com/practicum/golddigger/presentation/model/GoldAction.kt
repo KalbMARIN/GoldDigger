@@ -1,5 +1,6 @@
 package com.practicum.golddigger.presentation.model
 
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 
@@ -21,4 +22,6 @@ sealed interface GoldAction {
     object RefreshPrices : GoldAction
     data class SelectMetal(val metal: MetalType) : GoldAction
     data class ChangeViewMode(val isGraphView: Boolean) : GoldAction
+    data class SelectPeriod(val period: HistoryPeriod) : GoldAction
+    data object RetryHistory : GoldAction
 }

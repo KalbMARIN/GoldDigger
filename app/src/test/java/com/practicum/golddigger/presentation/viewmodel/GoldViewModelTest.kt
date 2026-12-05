@@ -7,6 +7,7 @@ import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.presentation.format.toUtcMillis
+import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
@@ -321,8 +322,8 @@ class GoldViewModelTest {
         silverCalls.forEach { it.respond("3.0", "3.1") }
         goldCalls.forEach { it.respond("200.0", "201.0") }
 
-        val history = viewModel.state.value.priceHistory
-        assertEquals(listOf(BigDecimal("3.0"), BigDecimal("3.1")), history.map { it.pricePerGram })
+        val chart = viewModel.state.value.chart as ChartUiState.Ready
+        assertTrue(chart.model.yTicks.all { it.value < 10.0 })
         assertTrue(goldCalls.isNotEmpty())
         assertTrue(goldCalls.all { it.cancelled })
     }
@@ -340,7 +341,7 @@ class GoldViewModelTest {
         val calls = fakes.getPriceHistory.calls
         assertEquals(listOf(null, older), calls.map { it.firstPurchaseDate })
         assertTrue(calls.first().cancelled)
-        assertTrue(viewModel.state.value.isHistoryLoading)
+        assertEquals(ChartUiState.Loading, viewModel.state.value.chart)
     }
 
     @Test
@@ -526,7 +527,7 @@ class GoldViewModelTest {
             expectNoEvents()
         }
         assertEquals(2, fakes.getPriceHistory.calls.size)
-        assertFalse(viewModel.state.value.isHistoryLoading)
+        assertEquals(ChartUiState.Error(DomainError.Network), viewModel.state.value.chart)
     }
 
     @Test

@@ -3,358 +3,168 @@ package com.practicum.golddigger.presentation.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
-import com.practicum.golddigger.domain.model.PricePoint
-import com.practicum.golddigger.domain.model.Purchase
-import com.practicum.golddigger.presentation.format.toUtcMillis
-import com.practicum.golddigger.presentation.theme.ui.Gray300
-import com.practicum.golddigger.presentation.theme.ui.Gray500
-import java.text.SimpleDateFormat
+import androidx.compose.ui.unit.sp
+import com.practicum.golddigger.presentation.chart.ChartModel
+import com.practicum.golddigger.presentation.chart.XTickUnit
+import com.practicum.golddigger.presentation.theme.ui.ChartLine
+import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private const val APPEAR_DURATION_MILLIS = 800
 
 @Composable
 fun PriceGraph(
-    priceHistory: List<PricePoint>,
-    purchases: List<Purchase>,
-    modifier: Modifier = Modifier
+    model: ChartModel,
+    modifier: Modifier = Modifier,
+    lineColor: Color = ChartLine,
 ) {
-    val marketHistory = remember(priceHistory) { priceHistory.map(PricePoint::toGraphPoint) }
-    val userPurchases = remember(purchases) { purchases.map(Purchase::toGraphPurchase) }
+    val colors = MaterialTheme.colorScheme
+    val gridColor = colors.outline
+    val markerColor = colors.primary
+    val markerRimColor = colors.background
+    val labelStyle = TextStyle(color = colors.onSurface, fontSize = 11.sp)
 
-    if (marketHistory.isEmpty()) return
+    val locale = LocalConfiguration.current.locales[0]
+    val yLabels = remember(model, locale) { yLabels(model, locale) }
+    val xLabels = remember(model, locale) { xLabels(model, locale) }
+    val textMeasurer = rememberTextMeasurer()
 
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(Gray500, Gray300),
-        start = Offset(0f, 0f),
-        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    )
-
-    val animationProgress = remember { Animatable(0f) }
-
-    var isAnimationInitialized by remember { mutableStateOf(false) }
-
-    LaunchedEffect(marketHistory) {
-        if (marketHistory.isNotEmpty()) {
-            isAnimationInitialized = false
-            animationProgress.snapTo(0f)
-            isAnimationInitialized = true
-            animationProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = 800,
-                    easing = LinearOutSlowInEasing
-                )
-            )
-        }
+    val progress = remember(model) { Animatable(0f) }
+    LaunchedEffect(progress) {
+        progress.animateTo(1f, tween(APPEAR_DURATION_MILLIS, easing = LinearOutSlowInEasing))
     }
 
-    if (!isAnimationInitialized || marketHistory.isEmpty()) return
-
-    Box(
+    Spacer(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-            .border(BorderStroke(1.dp, borderBrush), RoundedCornerShape(16.dp))
-            .padding(top = 20.dp, bottom = 12.dp, start = 12.dp, end = 20.dp)
-    ) {
+            .drawWithCache {
+                val yTexts = yLabels.map { textMeasurer.measure(it, labelStyle) }
+                val xTexts = xLabels.map { textMeasurer.measure(it, labelStyle) }
+                val labelGap = 6.dp.toPx()
+                val lineHeight = (yTexts + xTexts).maxOfOrNull { it.size.height }?.toFloat() ?: 0f
 
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(230.dp)
-        ) {
+                val left = (yTexts.maxOfOrNull { it.size.width } ?: 0) + labelGap
+                val right = size.width - 4.dp.toPx()
+                val top = lineHeight / 2
+                val bottom = size.height - lineHeight - labelGap
+                val plotWidth = right - left
+                val plotHeight = bottom - top
 
-            val totalWidth = size.width
-            val totalHeight = size.height
+                fun px(x: Float) = left + x * plotWidth
+                fun py(y: Float) = bottom - y * plotHeight
 
-            val paddingLeft = 32.dp.toPx()
-            val paddingBottom = 32.dp.toPx()
+                val line = Path()
+                val fill = Path()
+                model.xs.indices.forEach { i ->
+                    val x = px(model.xs[i])
+                    val y = py(model.ys[i])
+                    if (i == 0) {
+                        line.moveTo(x, y)
+                        fill.moveTo(x, bottom)
+                        fill.lineTo(x, y)
+                    } else {
+                        line.lineTo(x, y)
+                        fill.lineTo(x, y)
+                    }
+                }
+                if (model.xs.isNotEmpty()) {
+                    fill.lineTo(px(model.xs.last()), bottom)
+                    fill.close()
+                }
 
-            val graphWidth = totalWidth - paddingLeft
-            val graphHeight = totalHeight - paddingBottom
-
-            val marketMax = marketHistory.maxOfOrNull { it.value } ?: 0.0
-            val marketMin = marketHistory.minOfOrNull { it.value } ?: 0.0
-
-            val userMax = userPurchases.maxOfOrNull { it.priceAtBuy } ?: 0.0
-            val userMin = userPurchases.minOfOrNull { it.priceAtBuy } ?: 0.0
-
-            val absoluteMax = maxOf(marketMax, userMax) * 1.05
-            val absoluteMin = if (userMin > 0.0) minOf(marketMin, userMin) else marketMin
-
-            val priceRange = if (absoluteMax == absoluteMin) 1.0 else absoluteMax - absoluteMin
-
-            val stepYCount = 5
-            val priceStep = priceRange / stepYCount
-
-            val textPaint = android.graphics.Paint().apply {
-                color = android.graphics.Color.GRAY
-                textSize = 11.dp.toPx()
-                textAlign = android.graphics.Paint.Align.RIGHT
-                isAntiAlias = true
-            }
-
-            for (i in 0..stepYCount) {
-                val priceValue = absoluteMin + (i * priceStep)
-                val y = graphHeight - (i * (graphHeight / stepYCount))
-
-                drawContext.canvas.nativeCanvas.drawText(
-                    String.format("%.0f", priceValue),
-                    paddingLeft - 12.dp.toPx(),
-                    y + 4.dp.toPx(),
-                    textPaint
+                val fillBrush = Brush.verticalGradient(
+                    colors = listOf(lineColor.copy(alpha = 0.25f), Color.Transparent),
+                    startY = top,
+                    endY = bottom,
                 )
-            }
-
-            val dashOnPx = 3.dp.toPx()
-            val dashOffPx = 2.dp.toPx()
-
-            val verticalGridPaint = android.graphics.Paint().apply {
-                color = "#3D3D42".toColorInt()
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 1.dp.toPx()
-                pathEffect = android.graphics.DashPathEffect(
-                    floatArrayOf(dashOnPx, dashOffPx),
-                    0f
-                )
-            }
-
-            val stepX = graphWidth / (marketHistory.size - 1)
-            val verticalLinesCount = 6
-            val gridStepX = graphWidth / verticalLinesCount
-
-            for (i in 0..verticalLinesCount) {
-
-                val x = paddingLeft + (i * gridStepX)
-
-                val verticalPath = android.graphics.Path().apply {
-                    moveTo(x, 0f)
-                    lineTo(x, graphHeight)
+                val lineStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                val gridStroke = 1.dp.toPx()
+                val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
+                val rimRadius = 6.dp.toPx()
+                val dotRadius = 4.dp.toPx()
+                val markerX = FloatArray(model.markers.size) { px(model.markers[it].x) }
+                val markerY = FloatArray(model.markers.size) { py(model.markers[it].y) }
+                val yLabelTop = FloatArray(yTexts.size) {
+                    (py(model.yTicks[it].y) - yTexts[it].size.height / 2f)
+                        .coerceIn(0f, size.height - yTexts[it].size.height)
                 }
-                drawContext.canvas.nativeCanvas.drawPath(verticalPath, verticalGridPaint)
-            }
-
-            val horizontalPath = android.graphics.Path().apply {
-                moveTo(paddingLeft, graphHeight)
-                lineTo(size.width, graphHeight)
-            }
-
-            drawContext.canvas.nativeCanvas.drawPath(horizontalPath, verticalGridPaint)
-
-            val linePath = Path()
-            val fillPath = Path()
-
-            marketHistory.forEachIndexed { index, point ->
-                val x = paddingLeft + (index * stepX)
-                val normalizedY = (point.value - absoluteMin) / priceRange
-                val y = graphHeight - (normalizedY * graphHeight).toFloat()
-
-                val animatedY = graphHeight - (graphHeight - y) * animationProgress.value
-
-                if (index == 0) {
-                    linePath.moveTo(x, animatedY)
-
-                    fillPath.moveTo(x, graphHeight)
-                    fillPath.lineTo(x, animatedY)
-                } else {
-                    linePath.lineTo(x, animatedY)
-                    fillPath.lineTo(x, animatedY)
+                val xLabelLeft = FloatArray(xTexts.size) {
+                    (px(model.xTicks[it].x) - xTexts[it].size.width / 2f)
+                        .coerceIn(left, size.width - xTexts[it].size.width)
                 }
+                val xLabelTop = bottom + labelGap
+                val gridX = FloatArray(model.xTicks.size) { px(model.xTicks[it].x) }
+                val yLabelLeft = FloatArray(yTexts.size) { left - labelGap - yTexts[it].size.width }
 
-                if (index == marketHistory.size - 1) {
-                    fillPath.lineTo(x, graphHeight)
-                    fillPath.close()
-                }
-            }
-
-            val neonGradient = Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFF00FF66).copy(alpha = 0.25f),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = graphHeight
-            )
-            drawPath(path = fillPath, brush = neonGradient)
-
-            drawPath(
-                path = linePath,
-                color = Color(0xFF00FF66),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            )
-
-            val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val apiDateFormat =
-                SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            userPurchases.forEach { purchase ->
-                val purchaseDateStr = dateFormatter.format(purchase.date)
-                var matchingIndex =
-                    marketHistory.indexOfFirst { it.date.startsWith(purchaseDateStr) }
-
-                if (matchingIndex == -1) {
-                    val purchaseTime = purchase.date
-
-                    matchingIndex = marketHistory.mapIndexed { idx, point ->
-                        try {
-                            val marketTime = apiDateFormat.parse(point.date.take(10))?.time ?: 0L
-                            idx to Math.abs(marketTime - purchaseTime)
-                        } catch (e: Exception) {
-                            idx to Long.MAX_VALUE
-                        }
+                onDrawBehind {
+                    for (i in gridX.indices) {
+                        drawLine(gridColor, Offset(gridX[i], top), Offset(gridX[i], bottom), gridStroke, pathEffect = dash)
                     }
-                        .filter { it.second < 48 * 60 * 60 * 1000L }
-                        .minByOrNull { it.second }?.first ?: -1
-                }
+                    drawLine(gridColor, Offset(left, bottom), Offset(right, bottom), gridStroke, pathEffect = dash)
 
-                if (matchingIndex != -1) {
-                    val circleX = paddingLeft + (matchingIndex * stepX)
-                    val normalizedPurchaseY = (purchase.priceAtBuy - absoluteMin) / priceRange
-                    val circleY = graphHeight - (normalizedPurchaseY * graphHeight).toFloat()
-
-                    val animatedCircleY =
-                        graphHeight - (graphHeight - circleY) * animationProgress.value
-
-                    drawCircle(
-                        color = Color(0xFF0F0F10),
-                        radius = 6.dp.toPx(),
-                        center = Offset(circleX, animatedCircleY),
-                        alpha = animationProgress.value
-                    )
-
-                    drawCircle(
-                        color = Color(0xFFFFCD20),
-                        radius = 4.dp.toPx(),
-                        center = Offset(circleX, animatedCircleY),
-                        alpha = animationProgress.value,
-                    )
-                }
-            }
-
-            textPaint.textAlign = android.graphics.Paint.Align.CENTER
-
-            if (marketHistory.isNotEmpty()) {
-                val apiDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                val monthFormat = SimpleDateFormat("MM", Locale.getDefault())
-                val yearFormat = SimpleDateFormat("yyyy", Locale.getDefault())
-
-                val startDateParsed =
-                    apiDateFormat.parse(marketHistory.first().date.take(10)) ?: java.util.Date()
-                val endDateParsed =
-                    apiDateFormat.parse(marketHistory.last().date.take(10)) ?: java.util.Date()
-
-                val diffDays =
-                    ((endDateParsed.time - startDateParsed.time) / (1000 * 60 * 60 * 24)).toInt()
-
-                if (diffDays <= 45) {
-                    val shortDateFormat = SimpleDateFormat("dd.MM", Locale.getDefault())
-                    val dateIndices = listOf(0, marketHistory.size / 2, marketHistory.size - 1)
-
-                    dateIndices.forEach { index ->
-                        marketHistory.getOrNull(index)?.let { point ->
-                            val parsed =
-                                apiDateFormat.parse(point.date.take(10)) ?: java.util.Date()
-                            val text = shortDateFormat.format(parsed)
-                            val x = paddingLeft + (index * stepX)
-
-                            textPaint.textAlign = when (index) {
-                                0 -> android.graphics.Paint.Align.LEFT
-                                marketHistory.size - 1 -> android.graphics.Paint.Align.RIGHT
-                                else -> android.graphics.Paint.Align.CENTER
-                            }
-                            drawContext.canvas.nativeCanvas.drawText(
-                                text,
-                                x,
-                                totalHeight - 4.dp.toPx(),
-                                textPaint
-                            )
-                        }
+                    for (i in yTexts.indices) {
+                        drawText(yTexts[i], topLeft = Offset(yLabelLeft[i], yLabelTop[i]))
                     }
-                } else {
-                    var lastMonthStr = ""
-                    var lastYearStr = ""
+                    for (i in xTexts.indices) {
+                        drawText(xTexts[i], topLeft = Offset(xLabelLeft[i], xLabelTop))
+                    }
 
-                    val minPointsBetweenLabels =
-                        15
-                    var pointsSinceLastLabel = minPointsBetweenLabels
+                    val p = progress.value
+                    withTransform({ scale(scaleX = 1f, scaleY = p, pivot = Offset(0f, bottom)) }) {
+                        drawPath(fill, fillBrush)
+                        drawPath(line, lineColor, style = lineStroke)
+                    }
 
-                    marketHistory.forEachIndexed { index, point ->
-                        pointsSinceLastLabel++
-                        try {
-                            val currentDate =
-                                apiDateFormat.parse(point.date.take(10)) ?: return@forEachIndexed
-                            val currentMonthStr = monthFormat.format(currentDate)
-                            val currentYearStr = yearFormat.format(currentDate)
-
-                            val x = paddingLeft + (index * stepX)
-
-                            if (currentMonthStr != lastMonthStr && index > 3 && index < marketHistory.size - 3) {
-                                if (pointsSinceLastLabel >= minPointsBetweenLabels) {
-                                    textPaint.textAlign = android.graphics.Paint.Align.CENTER
-
-                                    drawContext.canvas.nativeCanvas.drawText(
-                                        currentMonthStr,
-                                        x,
-                                        graphHeight + 16.dp.toPx(),
-                                        textPaint
-                                    )
-                                    pointsSinceLastLabel = 0
-                                }
-                                lastMonthStr = currentMonthStr
-                            }
-
-                            if (currentYearStr != lastYearStr || index == 0) {
-                                textPaint.textAlign =
-                                    if (index == 0) android.graphics.Paint.Align.LEFT else android.graphics.Paint.Align.CENTER
-
-                                drawContext.canvas.nativeCanvas.drawText(
-                                    currentYearStr,
-                                    x,
-                                    graphHeight + 32.dp.toPx(),
-                                    textPaint
-                                )
-                                lastYearStr = currentYearStr
-                            }
-
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
+                    for (i in markerX.indices) {
+                        val center = Offset(markerX[i], bottom - (bottom - markerY[i]) * p)
+                        drawCircle(markerRimColor, rimRadius, center, alpha = p)
+                        drawCircle(markerColor, dotRadius, center, alpha = p)
                     }
                 }
-            }
+            },
+    )
+}
+
+private fun yLabels(model: ChartModel, locale: Locale): List<String> {
+    val format = NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = model.yFractionDigits
+        maximumFractionDigits = model.yFractionDigits
+    }
+    return model.yTicks.map { format.format(it.value) }
+}
+
+private fun xLabels(model: ChartModel, locale: Locale): List<String> {
+    val day = DateTimeFormatter.ofPattern("dd.MM", locale)
+    val month = DateTimeFormatter.ofPattern("LLL", locale)
+    val year = DateTimeFormatter.ofPattern("yyyy", locale)
+    return model.xTicks.map { tick ->
+        when {
+            tick.unit == XTickUnit.DAY -> day.format(tick.date)
+            tick.unit == XTickUnit.MONTH && tick.date.monthValue != 1 -> month.format(tick.date)
+            else -> year.format(tick.date)
         }
     }
 }
-
-private data class GraphPoint(val date: String, val value: Double)
-
-private data class GraphPurchase(val date: Long, val priceAtBuy: Double)
-
-private fun PricePoint.toGraphPoint() = GraphPoint(date = date.toString(), value = pricePerGram.toDouble())
-
-private fun Purchase.toGraphPurchase() = GraphPurchase(date = date.toUtcMillis(), priceAtBuy = pricePerGram.toDouble())

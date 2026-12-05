@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.component.AddGoldSheet
 import com.practicum.golddigger.presentation.component.DeleteConfirmationDialog
@@ -45,6 +44,7 @@ import com.practicum.golddigger.presentation.component.PriceGraph
 import com.practicum.golddigger.presentation.component.PriceSheet
 import com.practicum.golddigger.presentation.component.PurchaseItem
 import com.practicum.golddigger.presentation.component.PurchasesHeader
+import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
                         PortfolioContentSection(
                             isGraphView = uiState.isGraphView,
-                            priceHistory = uiState.priceHistory,
+                            chart = uiState.chart,
                             selectedMetal = uiState.selectedMetal,
                             currentMetalPurchases = uiState.purchases,
                             onAction = viewModel::onAction
@@ -180,16 +180,20 @@ fun PortfolioHeaderSection(
 @Composable
 fun PortfolioContentSection(
     isGraphView: Boolean,
-    priceHistory: List<PricePoint>,
+    chart: ChartUiState,
     selectedMetal: MetalType,
     currentMetalPurchases: List<Purchase>,
     onAction: (GoldAction) -> Unit
 ) {
     if (isGraphView) {
-        PriceGraph(
-            priceHistory = priceHistory,
-            purchases = currentMetalPurchases
-        )
+        if (chart is ChartUiState.Ready) {
+            PriceGraph(
+                model = chart.model,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .height(230.dp),
+            )
+        }
     } else {
         if (currentMetalPurchases.isEmpty()) {
             EmptyState(selectedMetal = selectedMetal)
