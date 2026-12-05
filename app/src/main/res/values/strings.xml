@@ -15,4 +15,14 @@
     <string name="error_storage">Could not save data on the device</string>
     <string name="error_invalid_input">Check the entered values</string>
     <string name="error_unknown">Something went wrong</string>
+    <string name="chart_period_month">1M</string>
+    <string name="chart_period_half_year">6M</string>
+    <string name="chart_period_year">1Y</string>
+    <string name="chart_period_all">All</string>
+    <string name="chart_empty">NBRB has no prices for this period</string>
+    <string name="chart_retry">Retry</string>
+    <plurals name="chart_hidden_purchases">
+        <item quantity="one">%d purchase is outside this period</item>
+        <item quantity="other">%d purchases are outside this period</item>
+    </plurals>
 </resources>

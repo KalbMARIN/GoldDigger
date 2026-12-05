@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.component.AddGoldSheet
@@ -40,7 +41,7 @@ import com.practicum.golddigger.presentation.component.DeleteConfirmationDialog
 import com.practicum.golddigger.presentation.component.EmptyState
 import com.practicum.golddigger.presentation.component.MetalSelector
 import com.practicum.golddigger.presentation.component.PriceCard
-import com.practicum.golddigger.presentation.component.PriceGraph
+import com.practicum.golddigger.presentation.component.PriceChartCard
 import com.practicum.golddigger.presentation.component.PriceSheet
 import com.practicum.golddigger.presentation.component.PurchaseItem
 import com.practicum.golddigger.presentation.component.PurchasesHeader
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
                         PortfolioContentSection(
                             isGraphView = uiState.isGraphView,
                             chart = uiState.chart,
+                            chartPeriod = uiState.chartPeriod,
                             selectedMetal = uiState.selectedMetal,
                             currentMetalPurchases = uiState.purchases,
                             onAction = viewModel::onAction
@@ -181,19 +183,17 @@ fun PortfolioHeaderSection(
 fun PortfolioContentSection(
     isGraphView: Boolean,
     chart: ChartUiState,
+    chartPeriod: HistoryPeriod,
     selectedMetal: MetalType,
     currentMetalPurchases: List<Purchase>,
     onAction: (GoldAction) -> Unit
 ) {
     if (isGraphView) {
-        if (chart is ChartUiState.Ready) {
-            PriceGraph(
-                model = chart.model,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .height(230.dp),
-            )
-        }
+        PriceChartCard(
+            state = chart,
+            period = chartPeriod,
+            onAction = onAction,
+        )
     } else {
         if (currentMetalPurchases.isEmpty()) {
             EmptyState(selectedMetal = selectedMetal)
