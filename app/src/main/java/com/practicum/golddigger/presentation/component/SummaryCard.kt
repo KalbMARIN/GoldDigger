@@ -13,7 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -61,6 +62,7 @@ private val TextStart = 124.dp
 private val ShadeStart = 88.dp
 private val ShadeWidth = 52.dp
 private val BarCorner = 15.dp
+private const val LARGE_FONT_SCALE = 1.3f
 private const val SHIMMER_SWEEP_MILLIS = 3500
 private const val SHIMMER_PAUSE_MILLIS = 6000
 
@@ -77,8 +79,9 @@ fun SummaryCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineGradient()),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
     ) {
+        val showBar = LocalDensity.current.fontScale < LARGE_FONT_SCALE
         Box {
-            Box(modifier = Modifier.matchParentSize()) {
+            if (showBar) Box(modifier = Modifier.matchParentSize()) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -101,7 +104,7 @@ fun SummaryCard(
             }
             SummaryValues(
                 summary = summary,
-                modifier = Modifier.padding(top = 12.dp, bottom = 16.dp, start = TextStart, end = 16.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 16.dp, start = if (showBar) TextStart else 16.dp, end = 16.dp),
             )
         }
     }
@@ -163,16 +166,15 @@ private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier)
     val colors = MaterialTheme.colorScheme
 
     Column(modifier = modifier) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(R.string.purchased_grams),
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.weight(1f, fill = false),
             )
             Surface(color = colors.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
                 Text(
@@ -233,16 +235,19 @@ private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier)
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = colors.outline)
 
-        Row(modifier = Modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             SummaryStat(
                 label = stringResource(R.string.spent_byn),
                 value = formats.money(summary.totalInvested),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(end = 12.dp),
             )
             SummaryStat(
                 label = stringResource(R.string.average_price_byn_per_gram),
                 value = summary.averagePrice?.let(formats::money) ?: NO_VALUE,
-                modifier = Modifier.weight(1f),
                 alignment = Alignment.End,
             )
         }

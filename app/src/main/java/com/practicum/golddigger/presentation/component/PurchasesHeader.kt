@@ -2,7 +2,9 @@ package com.practicum.golddigger.presentation.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,60 +41,64 @@ fun PurchasesHeader(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(end = 12.dp),
             text = stringResource(R.string.purchases_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        val shape = RoundedCornerShape(28.dp)
-        Row(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surfaceVariant, shape)
-                .gradientBorder(shape, MaterialTheme.colorScheme)
-                .padding(2.dp)
-                .selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ViewTab(
-                icon = R.drawable.ic_view_list,
-                label = stringResource(R.string.view_list),
-                selected = !isGraphView,
-                onClick = { onViewChange(false) },
-            )
-            ViewTab(
-                icon = R.drawable.ic_view_graph,
-                label = stringResource(R.string.view_chart),
-                selected = isGraphView,
-                onClick = { onViewChange(true) },
-            )
-        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val shape = RoundedCornerShape(28.dp)
+            Row(
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+                    .gradientBorder(shape, MaterialTheme.colorScheme)
+                    .padding(2.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ViewTab(
+                    icon = R.drawable.ic_view_list,
+                    label = stringResource(R.string.view_list),
+                    selected = !isGraphView,
+                    onClick = { onViewChange(false) },
+                )
+                ViewTab(
+                    icon = R.drawable.ic_view_graph,
+                    label = stringResource(R.string.view_chart),
+                    selected = isGraphView,
+                    onClick = { onViewChange(true) },
+                )
+            }
 
-        Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-        Button(
-            onClick = onAddClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.add_purchase),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_add),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
+            Button(
+                onClick = onAddClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.add_purchase),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

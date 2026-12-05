@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -114,23 +115,25 @@ private fun RateRow(
     modifier: Modifier = Modifier,
 ) {
     val formats = rememberNumberFormats()
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.weight(1f),
-        )
-        CurrencyText(
-            amount = rate?.let(formats::money) ?: NO_VALUE,
-            currency = CURRENCY_BYN,
-            amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            currencyStyle = MaterialTheme.typography.labelSmall,
-            color = color,
-        )
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            CurrencyText(
+                amount = rate?.let(formats::money) ?: NO_VALUE,
+                currency = CURRENCY_BYN,
+                amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                currencyStyle = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
+        }
     }
 }
