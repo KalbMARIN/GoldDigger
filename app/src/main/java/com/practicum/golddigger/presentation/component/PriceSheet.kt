@@ -73,7 +73,7 @@ fun PriceSheet(
                 CustomInputField(
                     value = rateText,
                     onValueChange = { rateText = it },
-                    placeholder = "Price per 1g (BYN)",
+                    placeholder = stringResource(R.string.buyback_rate_placeholder),
                     isError = rateInvalid
                 )
 
@@ -91,7 +91,7 @@ fun PriceSheet(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "Update Rate",
+                        text = stringResource(R.string.update_rate),
                         color = MaterialTheme.colorScheme.background,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium

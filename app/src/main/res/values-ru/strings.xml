@@ -1,0 +1,62 @@
+<resources>
+    <string name="metal_gold">Золото</string>
+    <string name="metal_silver">Серебро</string>
+    <string name="metal_platinum">Платина</string>
+
+    <string name="purchased_grams">Куплено, г</string>
+    <string name="spent_byn">Потрачено, BYN</string>
+    <string name="average_price_byn_per_gram">Ср. цена, BYN/г</string>
+    <string name="valued_by_nbrb">по курсу НБРБ</string>
+    <string name="nbrb_rate_label">Курс НБРБ, BYN</string>
+    <string name="bank_buyback_rate">Курс выкупа банка</string>
+    <string name="refresh_rates">Обновить курсы</string>
+
+    <string name="purchases_title">Покупки</string>
+    <string name="add_purchase">Добавить</string>
+    <string name="view_list">Список</string>
+    <string name="view_chart">График</string>
+    <string name="weight_grams">%1$s г</string>
+    <string name="currency_per_gram">BYN/г</string>
+    <string name="purchase_deleted">Покупка удалена</string>
+    <string name="undo">Отменить</string>
+
+    <string name="empty_vault_title">Хранилище пусто</string>
+    <string name="empty_vault_hint_gold">Добавьте первую покупку золота, чтобы следить за доходностью</string>
+    <string name="empty_vault_hint_silver">Добавьте первую покупку серебра, чтобы следить за доходностью</string>
+    <string name="empty_vault_hint_platinum">Добавьте первую покупку платины, чтобы следить за доходностью</string>
+
+    <string name="new_purchase">Новая покупка</string>
+    <string name="edit_purchase">Изменить покупку</string>
+    <string name="purchase_date">Дата покупки</string>
+    <string name="today">Сегодня</string>
+    <string name="weight_placeholder">Вес, г</string>
+    <string name="price_per_gram_placeholder">Цена за грамм, BYN</string>
+    <string name="save">Сохранить</string>
+    <string name="ok">ОК</string>
+    <string name="cancel">Отмена</string>
+    <string name="error_positive_number">Введите число больше 0</string>
+
+    <string name="buyback_rate_today">Курс выкупа сегодня</string>
+    <string name="buyback_rate_placeholder">Цена за грамм, BYN</string>
+    <string name="update_rate">Обновить курс</string>
+
+    <string name="error_network">Нет соединения. Проверьте интернет и попробуйте снова</string>
+    <string name="error_server">Сервис НБРБ недоступен, попробуйте позже</string>
+    <string name="error_no_data">У НБРБ нет курса на эти даты</string>
+    <string name="error_storage">Не удалось сохранить данные на устройстве</string>
+    <string name="error_invalid_input">Проверьте введённые значения</string>
+    <string name="error_unknown">Что-то пошло не так</string>
+
+    <string name="chart_period_month">1М</string>
+    <string name="chart_period_half_year">6М</string>
+    <string name="chart_period_year">1Г</string>
+    <string name="chart_period_all">Всё</string>
+    <string name="chart_empty">НБРБ не публиковал цены за этот период</string>
+    <string name="chart_retry">Повторить</string>
+    <plurals name="chart_hidden_purchases">
+        <item quantity="one">%d покупка до этого периода</item>
+        <item quantity="few">%d покупки до этого периода</item>
+        <item quantity="many">%d покупок до этого периода</item>
+        <item quantity="other">%d покупки до этого периода</item>
+    </plurals>
+</resources>

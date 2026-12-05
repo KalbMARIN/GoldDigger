@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
@@ -42,7 +43,7 @@ fun PurchasesHeader(
     ) {
         Text(
             modifier = Modifier.weight(1f),
-            text = "Purchases",
+            text = stringResource(R.string.purchases_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -70,7 +71,7 @@ fun PurchasesHeader(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_view_list),
-                    contentDescription = "List View",
+                    contentDescription = stringResource(R.string.view_list),
                     tint = if (!isGraphView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(18.dp)
@@ -89,7 +90,7 @@ fun PurchasesHeader(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_view_graph),
-                    contentDescription = "Graph View",
+                    contentDescription = stringResource(R.string.view_chart),
                     tint = if (isGraphView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -112,13 +113,13 @@ fun PurchasesHeader(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "Add",
+                text = stringResource(R.string.add_purchase),
                 color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
             )
             Icon(
                 painter = painterResource(id = R.drawable.ic_add),
-                contentDescription = "Add Item",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(20.dp)
             )

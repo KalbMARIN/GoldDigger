@@ -137,7 +137,7 @@ fun PriceCard(
                         IconButton(onClick = { onAction(GoldAction.RefreshPrices) }) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_refresh),
-                                contentDescription = "Refresh",
+                                contentDescription = stringResource(R.string.refresh_rates),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )

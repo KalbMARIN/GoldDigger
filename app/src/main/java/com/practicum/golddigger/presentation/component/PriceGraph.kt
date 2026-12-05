@@ -189,7 +189,7 @@ private fun yLabels(model: ChartModel, locale: Locale): List<String> {
 }
 
 private fun xLabels(model: ChartModel, locale: Locale): List<String> {
-    val day = DateTimeFormatter.ofPattern("dd.MM", locale)
+    val day = DateTimeFormatter.ofPattern("d MMM", locale)
     val month = DateTimeFormatter.ofPattern("LLL", locale)
     val year = DateTimeFormatter.ofPattern("yyyy", locale)
     return model.xTicks.map { tick ->

@@ -16,10 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.presentation.model.label
+import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 
 @Composable
@@ -54,7 +55,7 @@ fun MetalSelector(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = metal.label,
+                    text = stringResource(metal.labelRes()),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal

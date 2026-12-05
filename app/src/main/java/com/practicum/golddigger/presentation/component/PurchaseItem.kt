@@ -18,13 +18,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.theme.ui.outlineGradient
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun PurchaseItem(
@@ -59,14 +62,14 @@ fun PurchaseItem(
             Column {
                 Text(
                     text = remember(purchase.date, locale) {
-                        purchase.date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
+                        purchase.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${formats.weight(weight)} g",
+                    text = stringResource(R.string.weight_grams, formats.weight(weight)),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
@@ -75,7 +78,7 @@ fun PurchaseItem(
             Column(horizontalAlignment = Alignment.End) {
                 CurrencyText(
                     amount = formats.money(pricePerGram),
-                    currency = "$CURRENCY_BYN/g",
+                    currency = stringResource(R.string.currency_per_gram),
                     amountStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     currencyStyle = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary

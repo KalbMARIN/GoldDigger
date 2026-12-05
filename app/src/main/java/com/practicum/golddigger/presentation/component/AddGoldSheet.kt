@@ -46,6 +46,7 @@ import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.isError
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +64,7 @@ fun AddGoldSheet(
         stringResource(R.string.today)
     } else {
         remember(state.date, locale) {
-            state.date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", locale))
+            state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
         }
     }
 
@@ -83,7 +84,7 @@ fun AddGoldSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "New purchase",
+                    text = stringResource(if (state.isEditing) R.string.edit_purchase else R.string.new_purchase),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
@@ -102,7 +103,7 @@ fun AddGoldSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Purchase date",
+                            stringResource(R.string.purchase_date),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
@@ -116,14 +117,14 @@ fun AddGoldSheet(
                 CustomInputField(
                     value = state.weight,
                     onValueChange = { onAction(GoldAction.OnWeightChanged(it)) },
-                    placeholder = "Weight (g)",
+                    placeholder = stringResource(R.string.weight_placeholder),
                     isError = state.weightInput.isError
                 )
 
                 CustomInputField(
                     value = state.price,
                     onValueChange = { onAction(GoldAction.OnPriceChanged(it)) },
-                    placeholder = "Price/g (BYN)",
+                    placeholder = stringResource(R.string.price_per_gram_placeholder),
                     isError = state.priceInput.isError
                 )
 
@@ -139,7 +140,7 @@ fun AddGoldSheet(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "Save",
+                        text = stringResource(R.string.save),
                         color = MaterialTheme.colorScheme.background,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
@@ -168,12 +169,12 @@ fun AddGoldSheet(
                 TextButton(onClick = {
                     onAction(GoldAction.OnDateSelected(datePickerState.selectedDateMillis))
                 }) {
-                    Text("OK", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.ok), color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { onAction(GoldAction.CloseDatePicker) }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
