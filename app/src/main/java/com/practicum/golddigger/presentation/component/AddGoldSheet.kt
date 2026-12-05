@@ -82,7 +82,7 @@ fun AddGoldSheet(
                 Text(
                     text = stringResource(if (state.isEditing) R.string.edit_purchase else R.string.new_purchase),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -113,14 +113,14 @@ fun AddGoldSheet(
                 CustomInputField(
                     value = state.weight,
                     onValueChange = { onAction(GoldAction.OnWeightChanged(it)) },
-                    placeholder = stringResource(R.string.weight_placeholder),
+                    label = stringResource(R.string.weight_placeholder),
                     isError = state.weightInput.isError
                 )
 
                 CustomInputField(
                     value = state.price,
                     onValueChange = { onAction(GoldAction.OnPriceChanged(it)) },
-                    placeholder = stringResource(R.string.price_per_gram_placeholder),
+                    label = stringResource(R.string.price_per_gram_placeholder),
                     isError = state.priceInput.isError
                 )
 
@@ -183,13 +183,13 @@ fun AddGoldSheet(
 fun CustomInputField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String,
+    label: String,
     isError: Boolean = false
 ) {
     TextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        label = { Text(label) },
         isError = isError,
         supportingText = if (isError) {
             { Text(stringResource(R.string.error_positive_number)) }

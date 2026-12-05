@@ -65,7 +65,7 @@ fun PriceSheet(
                 Text(
                     text = stringResource(R.string.buyback_rate_today),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -73,7 +73,7 @@ fun PriceSheet(
                 CustomInputField(
                     value = rateText,
                     onValueChange = { rateText = it },
-                    placeholder = stringResource(R.string.buyback_rate_placeholder),
+                    label = stringResource(R.string.buyback_rate_placeholder),
                     isError = rateInvalid
                 )
 
