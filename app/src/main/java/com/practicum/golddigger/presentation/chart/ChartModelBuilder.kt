@@ -76,7 +76,7 @@ class ChartModelBuilder @Inject constructor() {
 
         private fun monthTicks(start: LocalDate, end: LocalDate): List<XTick> {
             val firstMonth = start.plusMonths(if (start.dayOfMonth == 1) 0 else 1).withDayOfMonth(1)
-            return chooseStep(listOf(1L, 2L, 3L, 6L), XTickUnit.MONTH) { step ->
+            return chooseStep(listOf(1L, 2L, 3L, 6L, 12L), XTickUnit.MONTH) { step ->
                 sequence(firstMonth, end) { it.plusMonths(1) }
                     .filter { (it.monthValue - 1) % step == 0L }
             }
@@ -140,6 +140,6 @@ class ChartModelBuilder @Inject constructor() {
         const val TARGET_Y_TICKS = 5
         const val MAX_X_TICKS = 6
         const val DAY_TICKS_MAX_SPAN = 45L
-        const val MONTH_TICKS_MAX_SPAN = 730L
+        const val MONTH_TICKS_MAX_SPAN = 1100L
     }
 }

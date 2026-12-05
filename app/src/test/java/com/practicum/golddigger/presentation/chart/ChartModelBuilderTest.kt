@@ -267,6 +267,15 @@ class ChartModelBuilderTest {
     }
 
     @Test
+    fun `a bit over two years still gets several ticks`() {
+        val model = builder.build(dailyHistory("2024-11-05", "2026-12-04"), emptyList())
+
+        assertTrue(model.xTicks.size >= 4)
+        assertTrue(model.xTicks.size <= 6)
+        assertTicksMatchDates(model, LocalDate.parse("2024-11-05"), LocalDate.parse("2026-12-04"))
+    }
+
+    @Test
     fun `several years have year ticks`() {
         val model = builder.build(dailyHistory("2020-12-04", "2026-12-04"), emptyList())
 
