@@ -33,8 +33,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.messageRes
@@ -49,6 +51,7 @@ fun PriceChartCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val formats = rememberNumberFormats()
     val borderBrush = Brush.linearGradient(
         colors = listOf(colors.outlineVariant, colors.outline),
         start = Offset.Zero,
@@ -104,6 +107,9 @@ fun PriceChartCard(
 
                 is ChartUiState.Ready -> PriceGraph(
                     model = state.model,
+                    averageLabel = state.model.averageValue?.let { average ->
+                        stringResource(R.string.chart_average_price, formats.money(BigDecimal.valueOf(average)))
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

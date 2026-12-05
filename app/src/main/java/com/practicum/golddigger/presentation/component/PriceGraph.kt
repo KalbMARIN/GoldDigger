@@ -37,6 +37,7 @@ private const val APPEAR_DURATION_MILLIS = 800
 @Composable
 fun PriceGraph(
     model: ChartModel,
+    averageLabel: String?,
     modifier: Modifier = Modifier,
     lineColor: Color = ChartLine,
 ) {
@@ -45,6 +46,8 @@ fun PriceGraph(
     val markerColor = colors.primary
     val markerRimColor = colors.background
     val labelStyle = TextStyle(color = colors.onSurface, fontSize = 11.sp)
+    val averageColor = colors.primary
+    val averageStyle = TextStyle(color = averageColor, fontSize = 11.sp)
 
     val locale = LocalConfiguration.current.locales[0]
     val yLabels = remember(model, locale) { yLabels(model, locale) }
@@ -117,6 +120,21 @@ fun PriceGraph(
                         .coerceIn(left, size.width - xTexts[it].size.width)
                 }
                 val xLabelTop = bottom + labelGap
+                val averageText = averageLabel?.let { textMeasurer.measure(it, averageStyle) }
+                val averageLineY = model.averageY?.let(::py) ?: 0f
+                val averageStroke = Stroke(
+                    width = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+                val averageLine = Path().apply {
+                    moveTo(left, averageLineY)
+                    lineTo(right, averageLineY)
+                }
+                val averageTextLeft = right - (averageText?.size?.width ?: 0)
+                val averageTextTop = averageText?.let {
+                    val above = averageLineY - it.size.height - 2.dp.toPx()
+                    if (above >= top) above else averageLineY + 2.dp.toPx()
+                } ?: 0f
                 val grid = Path().apply {
                     model.xTicks.forEach { tick ->
                         moveTo(px(tick.x), top)
@@ -141,6 +159,13 @@ fun PriceGraph(
                     withTransform({ scale(scaleX = 1f, scaleY = p, pivot = Offset(0f, bottom)) }) {
                         drawPath(fill, fillBrush)
                         drawPath(line, lineColor, style = lineStroke)
+                    }
+
+                    if (model.averageY != null) {
+                        drawPath(averageLine, averageColor, alpha = p, style = averageStroke)
+                        if (averageText != null) {
+                            drawText(averageText, topLeft = Offset(averageTextLeft, averageTextTop), alpha = p)
+                        }
                     }
 
                     for (i in markerX.indices) {
