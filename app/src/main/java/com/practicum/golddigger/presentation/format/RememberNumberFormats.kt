@@ -12,3 +12,9 @@ fun rememberNumberFormats(): NumberFormats {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale) { NumberFormats(locale) }
 }
+
+@Composable
+fun rememberDateFormats(): DateFormats {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { DateFormats(locale) }
+}

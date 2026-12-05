@@ -33,20 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.presentation.format.isSelectablePurchaseDate
+import com.practicum.golddigger.presentation.format.rememberDateFormats
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.model.AddGoldState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.isError
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,13 +57,11 @@ fun AddGoldSheet(
     )
 
     val today = LocalDate.now()
-    val locale = LocalConfiguration.current.locales[0]
+    val dateFormats = rememberDateFormats()
     val dateText = if (state.date == today) {
         stringResource(R.string.today)
     } else {
-        remember(state.date, locale) {
-            state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-        }
+        remember(state.date, dateFormats) { dateFormats.medium(state.date) }
     }
 
     if (state.isSheetVisible) {

@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,11 +39,10 @@ import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
+import com.practicum.golddigger.presentation.format.rememberDateFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.theme.ui.outlineGradient
 import kotlinx.coroutines.delay
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private val ItemShape = RoundedCornerShape(12.dp)
 private const val FAILED_DELETE_RESET_MILLIS = 1000L
@@ -108,11 +106,9 @@ private fun DeleteBackground() {
 
 @Composable
 private fun PurchaseCard(purchase: Purchase, onClick: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
     val formats = rememberNumberFormats()
-    val dateText = remember(purchase.date, locale) {
-        purchase.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
-    }
+    val dateFormats = rememberDateFormats()
+    val dateText = remember(purchase.date, dateFormats) { dateFormats.long(purchase.date) }
 
     Card(
         modifier = Modifier

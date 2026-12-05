@@ -27,9 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.presentation.chart.ChartModel
 import com.practicum.golddigger.presentation.chart.XTickUnit
+import com.practicum.golddigger.presentation.format.DateFormats
+import com.practicum.golddigger.presentation.format.rememberDateFormats
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private const val APPEAR_DURATION_MILLIS = 800
@@ -51,7 +52,8 @@ fun PriceGraph(
 
     val locale = LocalConfiguration.current.locales[0]
     val yLabels = remember(model, locale) { yLabels(model, locale) }
-    val xLabels = remember(model, locale) { xLabels(model, locale) }
+    val dateFormats = rememberDateFormats()
+    val xLabels = remember(model, dateFormats) { xLabels(model, dateFormats) }
     val textMeasurer = rememberTextMeasurer()
 
     val progress = remember { Animatable(0f) }
@@ -189,15 +191,11 @@ private fun yLabels(model: ChartModel, locale: Locale): List<String> {
     return model.yTicks.map { format.format(it.value) }
 }
 
-private fun xLabels(model: ChartModel, locale: Locale): List<String> {
-    val day = DateTimeFormatter.ofPattern("d MMM", locale)
-    val month = DateTimeFormatter.ofPattern("LLL", locale)
-    val year = DateTimeFormatter.ofPattern("yyyy", locale)
-    return model.xTicks.map { tick ->
+private fun xLabels(model: ChartModel, formats: DateFormats): List<String> =
+    model.xTicks.map { tick ->
         when {
-            tick.unit == XTickUnit.DAY -> day.format(tick.date)
-            tick.unit == XTickUnit.MONTH && tick.date.monthValue != 1 -> month.format(tick.date)
-            else -> year.format(tick.date)
+            tick.unit == XTickUnit.DAY -> formats.dayMonth(tick.date)
+            tick.unit == XTickUnit.MONTH && tick.date.monthValue != 1 -> formats.month(tick.date)
+            else -> formats.year(tick.date)
         }
     }
-}
