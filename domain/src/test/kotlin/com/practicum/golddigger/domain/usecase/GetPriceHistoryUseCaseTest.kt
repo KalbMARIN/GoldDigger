@@ -48,18 +48,18 @@ class GetPriceHistoryUseCaseTest {
     }
 
     @Test
-    fun `all starts at first purchase`() = runTest {
+    fun `all starts a week before first purchase`() = runTest {
         useCase(MetalType.SILVER, HistoryPeriod.ALL, LocalDate.parse("2024-03-01"))
 
         assertEquals(
-            listOf(Request(MetalType.SILVER, LocalDate.parse("2024-03-01"), today)),
+            listOf(Request(MetalType.SILVER, LocalDate.parse("2024-02-23"), today)),
             repository.historyRequests,
         )
     }
 
     @Test
     fun `all is never shorter than a month`() = runTest {
-        useCase(MetalType.GOLD, HistoryPeriod.ALL, LocalDate.parse("2026-11-20"))
+        useCase(MetalType.GOLD, HistoryPeriod.ALL, LocalDate.parse("2026-11-25"))
 
         assertEquals(LocalDate.parse("2026-11-04"), repository.historyRequests.single().from)
     }

@@ -40,15 +40,17 @@ class GetPriceHistoryUseCaseImpl @Inject constructor(
             HistoryPeriod.YEAR -> today.minusYears(1)
             HistoryPeriod.ALL -> {
                 val monthAgo = today.minusMonths(1)
+                val start = firstPurchaseDate?.minusDays(ALL_LEAD_DAYS)
                 when {
-                    firstPurchaseDate == null -> today.minusYears(ALL_WITHOUT_PURCHASES_YEARS)
-                    firstPurchaseDate.isAfter(monthAgo) -> monthAgo
-                    else -> firstPurchaseDate
+                    start == null -> today.minusYears(ALL_WITHOUT_PURCHASES_YEARS)
+                    start.isAfter(monthAgo) -> monthAgo
+                    else -> start
                 }
             }
         }
 
     private companion object {
         const val ALL_WITHOUT_PURCHASES_YEARS = 5L
+        const val ALL_LEAD_DAYS = 7L
     }
 }
