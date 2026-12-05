@@ -59,4 +59,12 @@
         <item quantity="many">%d покупок до этого периода</item>
         <item quantity="other">%d покупки до этого периода</item>
     </plurals>
+    <string name="edit_bank_buyback_rate">Изменить курс выкупа банка</string>
+    <string name="edit">Изменить</string>
+    <string name="delete">Удалить</string>
+    <string name="chart_period_month_description">1 месяц</string>
+    <string name="chart_period_half_year_description">6 месяцев</string>
+    <string name="chart_period_year_description">1 год</string>
+    <string name="chart_period_all_description">Всё время</string>
+    <string name="chart_description">%1$s, график цены, %2$s. Минимум %3$s, максимум %4$s, последняя %5$s BYN за грамм</string>
 </resources>

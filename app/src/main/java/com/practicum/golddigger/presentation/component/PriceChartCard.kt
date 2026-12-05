@@ -19,7 +19,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,13 +29,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.chart.ChartModel
+import com.practicum.golddigger.presentation.format.NO_VALUE
+import com.practicum.golddigger.presentation.format.NumberFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 import java.math.BigDecimal
@@ -43,6 +52,7 @@ private val ChartHeight = 230.dp
 @Composable
 fun PriceChartCard(
     state: ChartUiState,
+    metal: MetalType,
     period: HistoryPeriod,
     onAction: (GoldAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -57,22 +67,11 @@ fun PriceChartCard(
             .gradientBorder(RoundedCornerShape(16.dp), colors)
             .padding(top = 12.dp, bottom = 12.dp, start = 12.dp, end = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val hidden = (state as? ChartUiState.Ready)?.model?.hiddenPurchaseCount ?: 0
-            Text(
-                text = if (hidden > 0) pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden) else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 4.dp, end = 8.dp),
-            )
-            PeriodSelector(
-                selected = period,
-                onSelect = { onAction(GoldAction.SelectPeriod(it)) },
-            )
-        }
+        PeriodSelector(
+            selected = period,
+            onSelect = { onAction(GoldAction.SelectPeriod(it)) },
+            modifier = Modifier.align(Alignment.End),
+        )
         Spacer(Modifier.height(8.dp))
         Box(
             modifier = Modifier
@@ -96,15 +95,45 @@ fun PriceChartCard(
                     }
                 }
 
-                is ChartUiState.Ready -> PriceGraph(
-                    model = state.model,
-                    averageLabel = state.model.averageValue?.let { formats.money(BigDecimal.valueOf(it)) },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                is ChartUiState.Ready -> {
+                    val description = chartDescription(state.model, metal, period, formats)
+                    PriceGraph(
+                        model = state.model,
+                        averageLabel = state.model.averageValue?.let { formats.money(BigDecimal.valueOf(it)) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { contentDescription = description },
+                    )
+                }
             }
+        }
+        val hidden = (state as? ChartUiState.Ready)?.model?.hiddenPurchaseCount ?: 0
+        if (hidden > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+            )
         }
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun chartDescription(
+    model: ChartModel,
+    metal: MetalType,
+    period: HistoryPeriod,
+    formats: NumberFormats,
+): String = stringResource(
+    R.string.chart_description,
+    stringResource(metal.labelRes()),
+    stringResource(period.descriptionRes()),
+    model.lowPrice?.let(formats::money) ?: NO_VALUE,
+    model.highPrice?.let(formats::money) ?: NO_VALUE,
+    model.lastPrice?.let(formats::money) ?: NO_VALUE,
+)
 
 @Composable
 private fun ChartMessage(text: String) {
@@ -129,12 +158,16 @@ private fun PeriodSelector(
     ) {
         HistoryPeriod.entries.forEach { period ->
             val isSelected = period == selected
+            val description = stringResource(period.descriptionRes())
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(period) })
+                    .semantics { contentDescription = description }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(period.labelRes()),
@@ -152,4 +185,12 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
     HistoryPeriod.HALF_YEAR -> R.string.chart_period_half_year
     HistoryPeriod.YEAR -> R.string.chart_period_year
     HistoryPeriod.ALL -> R.string.chart_period_all
+}
+
+@StringRes
+private fun HistoryPeriod.descriptionRes(): Int = when (this) {
+    HistoryPeriod.MONTH -> R.string.chart_period_month_description
+    HistoryPeriod.HALF_YEAR -> R.string.chart_period_half_year_description
+    HistoryPeriod.YEAR -> R.string.chart_period_year_description
+    HistoryPeriod.ALL -> R.string.chart_period_all_description
 }

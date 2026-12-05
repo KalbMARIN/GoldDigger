@@ -59,4 +59,12 @@
         <item quantity="one">%d purchase before this period</item>
         <item quantity="other">%d purchases before this period</item>
     </plurals>
+    <string name="edit_bank_buyback_rate">Change bank buyback rate</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="chart_period_month_description">1 month</string>
+    <string name="chart_period_half_year_description">6 months</string>
+    <string name="chart_period_year_description">1 year</string>
+    <string name="chart_period_all_description">All time</string>
+    <string name="chart_description">%1$s price, %2$s. Low %3$s, high %4$s, latest %5$s BYN per gram</string>
 </resources>

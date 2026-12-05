@@ -3,7 +3,7 @@ package com.practicum.golddigger.presentation.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +28,8 @@ fun EmptyState(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(top = 32.dp, start = 32.dp, end = 32.dp),
+            .fillMaxWidth()
+            .padding(top = 32.dp, start = 32.dp, end = 32.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
@@ -46,7 +46,8 @@ fun EmptyState(
             text = stringResource(R.string.empty_vault_title),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(8.dp))
