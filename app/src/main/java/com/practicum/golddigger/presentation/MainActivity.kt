@@ -58,7 +58,7 @@ import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.messageRes
-import com.practicum.golddigger.presentation.screen.SummaryCard
+import com.practicum.golddigger.presentation.component.SummaryCard
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import dagger.hilt.android.AndroidEntryPoint

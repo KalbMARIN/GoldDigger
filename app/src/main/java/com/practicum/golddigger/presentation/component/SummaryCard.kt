@@ -1,7 +1,6 @@
-package com.practicum.golddigger.presentation.screen
+package com.practicum.golddigger.presentation.component
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.presentation.component.CurrencyText
 import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
