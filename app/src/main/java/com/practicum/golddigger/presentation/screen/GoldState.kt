@@ -345,12 +345,3 @@ private fun SummaryStat(
         )
     }
 }
-
-
-@Composable
-fun InfoColumn(label: String, value: String) {
-    Column {
-        Text(text = label, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
-        Text(text = value, color = Color.White, style = MaterialTheme.typography.bodyLarge)
-    }
-}
