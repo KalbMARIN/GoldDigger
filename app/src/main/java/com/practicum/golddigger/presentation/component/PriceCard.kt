@@ -25,19 +25,17 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
-import com.practicum.golddigger.presentation.model.GoldAction
-import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
-import com.practicum.golddigger.presentation.theme.ui.Gray300
-import com.practicum.golddigger.presentation.theme.ui.Gray500
+import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.GoldDiggerState
+import com.practicum.golddigger.presentation.theme.ui.outlineGradient
 
 @Composable
 fun PriceCard(
@@ -55,7 +53,7 @@ fun PriceCard(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
 
-        border = BorderStroke(1.dp, Brush.linearGradient(listOf(Gray500, Gray300)))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineGradient())
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Spacer(modifier = Modifier.height(56.dp))
@@ -80,7 +78,7 @@ fun PriceCard(
 
                         Text(
                             text = stringResource(R.string.nbrb_rate_label),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall
                         )
 
@@ -89,7 +87,7 @@ fun PriceCard(
                             currency = CURRENCY_BYN,
                             amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             currencyStyle = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -102,7 +100,7 @@ fun PriceCard(
                     ) {
                         Text(
                             text = stringResource(R.string.bank_buyback_rate),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall
                         )
                         CurrencyText(
@@ -122,7 +120,7 @@ fun PriceCard(
                         .height(48.dp),
 
                     thickness = 1.dp,
-                    color = Gray500
+                    color = MaterialTheme.colorScheme.outline
                 )
 
                 Box(

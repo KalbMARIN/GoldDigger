@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.presentation.chart.ChartModel
 import com.practicum.golddigger.presentation.chart.XTickUnit
-import com.practicum.golddigger.presentation.theme.ui.ChartLine
+import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -39,13 +39,13 @@ fun PriceGraph(
     model: ChartModel,
     averageLabel: String?,
     modifier: Modifier = Modifier,
-    lineColor: Color = ChartLine,
+    lineColor: Color = GoldDiggerTheme.colors.chartLine,
 ) {
     val colors = MaterialTheme.colorScheme
     val gridColor = colors.outline
     val markerColor = colors.primary
     val markerRimColor = colors.background
-    val labelStyle = TextStyle(color = colors.onSurface, fontSize = 11.sp)
+    val labelStyle = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp)
     val averageColor = colors.primary
     val averageStyle = TextStyle(color = averageColor, fontSize = 11.sp)
 

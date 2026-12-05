@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,14 +36,14 @@ fun EmptyState(
             painter = painterResource(R.drawable.ic_savings),
             contentDescription = null,
             modifier = Modifier.size(80.dp),
-            tint = Color.Gray.copy(alpha = 0.3f)
+            tint = MaterialTheme.colorScheme.outline
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = "Your ${selectedMetal.label} vault is empty",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -53,7 +52,7 @@ fun EmptyState(
 
         Text(
             text = "Add your first ${selectedMetal.label.lowercase()} purchase \nto start tracking your profit",
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )

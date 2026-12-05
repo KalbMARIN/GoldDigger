@@ -3,47 +3,36 @@ package com.practicum.golddigger.presentation.theme.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryGold,
-    secondary = ProfitGreen,
-    tertiary = ProfitRed,
+    onPrimary = BackgroundDark,
+    secondaryContainer = SelectedSegment,
+    onSecondaryContainer = PrimaryGold,
     background = BackgroundDark,
+    onBackground = TextPrimary,
     surface = SurfaceDark,
+    onSurface = TextPrimary,
     surfaceVariant = SurfaceVariantDark,
-    onSurface = TextSecondary,
-    onSurfaceVariant = TextTertiary,
-    surfaceTint = Gray400,
-    outline = Gray300,
-    outlineVariant = Gray500
+    onSurfaceVariant = TextSecondary,
+    surfaceContainerLow = SheetBlack,
+    surfaceContainerHigh = DialogDark,
+    surfaceContainerHighest = SurfaceDark,
+    error = LossRed,
+    outline = OutlineLight,
+    outlineVariant = OutlineDark,
 )
 
 @Composable
-fun GoldDiggerTheme(
-    darkTheme: Boolean = true,
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> DarkColorScheme
-    }
-
+fun GoldDiggerTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -54,11 +43,20 @@ fun GoldDiggerTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalGoldDiggerColors provides DarkGoldDiggerColors) {
+        MaterialTheme(
+            colorScheme = DarkColorScheme,
+            typography = Typography,
+            content = content,
+        )
+    }
+}
+
+object GoldDiggerTheme {
+    val colors: GoldDiggerColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalGoldDiggerColors.current
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

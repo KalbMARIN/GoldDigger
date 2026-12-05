@@ -1,9 +1,7 @@
 package com.practicum.golddigger.presentation.component
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,21 +23,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.math.BigDecimal
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.messageRes
+import com.practicum.golddigger.presentation.theme.ui.gradientBorder
+import java.math.BigDecimal
 
 private val ChartHeight = 230.dp
 
@@ -52,18 +49,12 @@ fun PriceChartCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val formats = rememberNumberFormats()
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(colors.outlineVariant, colors.outline),
-        start = Offset.Zero,
-        end = Offset.Infinite,
-    )
-
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .background(colors.surfaceVariant, RoundedCornerShape(16.dp))
-            .border(BorderStroke(1.dp, borderBrush), RoundedCornerShape(16.dp))
+            .gradientBorder(RoundedCornerShape(16.dp), colors)
             .padding(top = 12.dp, bottom = 12.dp, start = 12.dp, end = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -71,7 +62,7 @@ fun PriceChartCard(
             Text(
                 text = if (hidden > 0) pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden) else "",
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurface,
+                color = colors.onSurfaceVariant,
                 maxLines = 2,
                 modifier = Modifier
                     .weight(1f)
@@ -120,7 +111,7 @@ private fun ChartMessage(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
@@ -141,14 +132,14 @@ private fun PeriodSelector(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (isSelected) MaterialTheme.colorScheme.surfaceTint else Color.Transparent)
+                    .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(period) })
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
                     text = stringResource(period.labelRes()),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

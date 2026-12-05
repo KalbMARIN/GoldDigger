@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,8 +48,7 @@ fun PriceSheet(
         ModalBottomSheet(
             onDismissRequest = { onAction(GoldAction.ClosePriceDialog) },
             sheetState = sheetState,
-            containerColor = Color.Black,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
+            dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant) }
         ) {
             var rateText by rememberSaveable { mutableStateOf(rateInputText(state.bankRate)) }
             val rateInvalid = parseAmountInput(rateText).isError
@@ -67,7 +65,7 @@ fun PriceSheet(
                 Text(
                     text = stringResource(R.string.buyback_rate_today),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )

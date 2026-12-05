@@ -17,16 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
-import com.practicum.golddigger.presentation.theme.ui.Gray300
-import com.practicum.golddigger.presentation.theme.ui.Gray500
+import com.practicum.golddigger.presentation.theme.ui.outlineGradient
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -40,12 +37,6 @@ fun PurchaseItem(
     val weight = purchase.weightGrams
     val pricePerGram = purchase.pricePerGram
 
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(Gray500, Gray300),
-        start = Offset(0f, 0f),
-        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    )
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -55,7 +46,7 @@ fun PurchaseItem(
                 onLongClick = onLongClick
             ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderBrush)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineGradient())
     ) {
         Row(
             modifier = Modifier
@@ -69,13 +60,13 @@ fun PurchaseItem(
                     text = remember(purchase.date, locale) {
                         purchase.date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
                     },
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "${formats.weight(weight)} g",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -94,7 +85,7 @@ fun PurchaseItem(
                     currency = CURRENCY_BYN,
                     amountStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     currencyStyle = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

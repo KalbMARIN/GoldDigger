@@ -58,8 +58,8 @@ import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
 import com.practicum.golddigger.presentation.model.ProfitTrend
-import com.practicum.golddigger.presentation.theme.ui.Gray300
-import com.practicum.golddigger.presentation.theme.ui.Gray500
+import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
+import com.practicum.golddigger.presentation.theme.ui.outlineGradient
 
 @Composable
 fun SummaryCard(
@@ -73,12 +73,6 @@ fun SummaryCard(
         MetalType.SILVER -> R.drawable.silver_bar
         MetalType.PLATINUM -> R.drawable.platinum_bar
     }
-
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(Gray500, Gray300),
-        start = Offset(0f, 0f),
-        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    )
     Box(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -88,7 +82,7 @@ fun SummaryCard(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(1.dp, borderBrush),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineGradient()),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Row(
@@ -100,6 +94,8 @@ fun SummaryCard(
                         .fillMaxHeight()
                         .width(124.dp)
                 ) {
+
+                    val shimmerColor = MaterialTheme.colorScheme.onSurface
 
                     val infiniteTransition = rememberInfiniteTransition(label = "ShimmerTransition")
                     val totalCycleDuration = 3500 + 6000
@@ -129,7 +125,7 @@ fun SummaryCard(
                             .background(
                                 brush = Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color.Black.copy(alpha = 0.9f),
+                                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f),
                                         Color.Transparent
                                     )
                                 )
@@ -181,9 +177,9 @@ fun SummaryCard(
 
                                     val shimmerBrush = Brush.linearGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = 0.0f),
-                                            Color.White.copy(alpha = 0.4f),
-                                            Color.White.copy(alpha = 0.0f)
+                                            shimmerColor.copy(alpha = 0.0f),
+                                            shimmerColor.copy(alpha = 0.4f),
+                                            shimmerColor.copy(alpha = 0.0f)
                                         ),
                                         start = Offset(xPosition, 0f),
                                         end = Offset(xPosition + shimmerWidth + angleOffset, height)
@@ -208,7 +204,7 @@ fun SummaryCard(
                     ) {
                         Text(
                             text = stringResource(R.string.purchased_grams),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium
                         )
 
@@ -222,7 +218,7 @@ fun SummaryCard(
                             Text(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 text = formats.weight(summary.totalWeight),
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -246,7 +242,7 @@ fun SummaryCard(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.valued_by_nbrb),
-                                color = Gray500,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
@@ -256,9 +252,9 @@ fun SummaryCard(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val profitColor = when (summary.trend) {
-                        ProfitTrend.GAIN -> MaterialTheme.colorScheme.secondary
-                        ProfitTrend.LOSS -> MaterialTheme.colorScheme.tertiary
-                        ProfitTrend.NEUTRAL -> Gray500
+                        ProfitTrend.GAIN -> GoldDiggerTheme.colors.gain
+                        ProfitTrend.LOSS -> GoldDiggerTheme.colors.loss
+                        ProfitTrend.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
 
                     val profit = summary.profit
@@ -289,7 +285,7 @@ fun SummaryCard(
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.surfaceTint
+                        color = MaterialTheme.colorScheme.outline
                     )
 
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -322,7 +318,7 @@ private fun SummaryStat(
     Column(modifier = modifier, horizontalAlignment = alignment) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall
         )
 
@@ -330,7 +326,7 @@ private fun SummaryStat(
 
         Text(
             text = value,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
         )
     }

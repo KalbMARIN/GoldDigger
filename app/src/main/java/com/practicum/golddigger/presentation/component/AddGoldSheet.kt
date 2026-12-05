@@ -71,9 +71,7 @@ fun AddGoldSheet(
         ModalBottomSheet(
             onDismissRequest = { onAction(GoldAction.CloseAddSheet) },
             sheetState = sheetState,
-            containerColor = Color.Black,
-            contentColor = Color.White,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
+            dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant) }
         ) {
             Column(
                 modifier = Modifier
@@ -87,7 +85,7 @@ fun AddGoldSheet(
                 Text(
                     text = "New purchase",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -105,7 +103,7 @@ fun AddGoldSheet(
                     ) {
                         Text(
                             "Purchase date",
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             dateText,
@@ -170,12 +168,12 @@ fun AddGoldSheet(
                 TextButton(onClick = {
                     onAction(GoldAction.OnDateSelected(datePickerState.selectedDateMillis))
                 }) {
-                    Text("ОК", color = Color(0xFFD0B000))
+                    Text("OK", color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { onAction(GoldAction.CloseDatePicker) }) {
-                    Text("CANCEL", color = Color.Gray)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
@@ -194,7 +192,7 @@ fun CustomInputField(
     TextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = MaterialTheme.colorScheme.onSurface) },
+        placeholder = { Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         isError = isError,
         supportingText = if (isError) {
             { Text(stringResource(R.string.error_positive_number)) }
@@ -211,8 +209,8 @@ fun CustomInputField(
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             cursorColor = MaterialTheme.colorScheme.primary,
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
         )
     )
 }

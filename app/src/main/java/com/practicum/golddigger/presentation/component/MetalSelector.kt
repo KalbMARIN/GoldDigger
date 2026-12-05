@@ -1,7 +1,6 @@
 package com.practicum.golddigger.presentation.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,29 +15,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.model.label
+import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 
 @Composable
 fun MetalSelector(
     selectedMetal: MetalType,
     onMetalSelected: (MetalType) -> Unit
 ) {
-
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.outlineVariant,
-            MaterialTheme.colorScheme.outline
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    )
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -48,11 +36,7 @@ fun MetalSelector(
                 MaterialTheme.colorScheme.surfaceVariant,
                 RoundedCornerShape(26.dp)
             )
-            .border(
-                width = 1.dp,
-                brush = borderBrush,
-                shape = RoundedCornerShape(26.dp)
-            )
+            .gradientBorder(RoundedCornerShape(26.dp), MaterialTheme.colorScheme)
             .padding(4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -65,13 +49,13 @@ fun MetalSelector(
                     .weight(1f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(if (isSelected) MaterialTheme.colorScheme.surfaceTint else Color.Transparent)
+                    .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                     .clickable { onMetalSelected(metal) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = metal.label,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                 )
