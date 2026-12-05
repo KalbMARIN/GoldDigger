@@ -11,6 +11,9 @@ interface GoldDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPurchase(purchase: GoldPurchaseEntity)
 
+    @Update
+    suspend fun updatePurchase(purchase: GoldPurchaseEntity)
+
     @Delete
     suspend fun deletePurchase(purchase: GoldPurchaseEntity)
 }

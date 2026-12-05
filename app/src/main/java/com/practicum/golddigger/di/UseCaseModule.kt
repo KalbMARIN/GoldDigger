@@ -12,8 +12,12 @@ import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
 import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCaseImpl
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCaseImpl
+import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCaseImpl
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCaseImpl
+import com.practicum.golddigger.domain.usecase.UpdatePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.UpdatePurchaseUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -34,6 +38,12 @@ abstract class UseCaseModule {
 
     @Binds
     abstract fun bindDeletePurchase(impl: DeletePurchaseUseCaseImpl): DeletePurchaseUseCase
+
+    @Binds
+    abstract fun bindUpdatePurchase(impl: UpdatePurchaseUseCaseImpl): UpdatePurchaseUseCase
+
+    @Binds
+    abstract fun bindRestorePurchase(impl: RestorePurchaseUseCaseImpl): RestorePurchaseUseCase
 
     @Binds
     abstract fun bindSaveBankRate(impl: SaveBankRateUseCaseImpl): SaveBankRateUseCase

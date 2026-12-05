@@ -84,4 +84,31 @@ class PurchaseRepositoryImplTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `updated purchase keeps its id and gets new values`() = runTest {
+        repository.addPurchase(purchase(day = 1))
+
+        repository.observePurchases().test {
+            val saved = awaitItem().single()
+            val edited = saved.copy(weightGrams = BigDecimal("2.25"), pricePerGram = BigDecimal("210.75"), date = LocalDate.of(2024, 3, 9))
+            assertEquals(Outcome.Success(Unit), repository.updatePurchase(edited))
+            assertEquals(listOf(edited), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleted purchase added back keeps its id and data`() = runTest {
+        repository.addPurchase(purchase(day = 1).copy(note = "bar"))
+
+        repository.observePurchases().test {
+            val saved = awaitItem().single()
+            repository.deletePurchase(saved)
+            assertEquals(emptyList<Purchase>(), awaitItem())
+            repository.addPurchase(saved)
+            assertEquals(listOf(saved), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

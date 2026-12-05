@@ -17,6 +17,7 @@ class FakePurchaseRepository(
     val purchases = MutableStateFlow(initial)
     val added = mutableListOf<Purchase>()
     val deleted = mutableListOf<Purchase>()
+    val updated = mutableListOf<Purchase>()
     var loadDelayMillis = 0L
     var subscriptions = 0
         private set
@@ -29,6 +30,11 @@ class FakePurchaseRepository(
 
     override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> {
         added += purchase
+        return result
+    }
+
+    override suspend fun updatePurchase(purchase: Purchase): Outcome<Unit> {
+        updated += purchase
         return result
     }
 

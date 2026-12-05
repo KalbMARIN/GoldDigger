@@ -22,6 +22,9 @@ class PurchaseRepositoryImpl @Inject constructor(
     override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> =
         outcomeOf({ DomainError.Storage }) { dao.insertPurchase(purchase.toEntity()) }
 
+    override suspend fun updatePurchase(purchase: Purchase): Outcome<Unit> =
+        outcomeOf({ DomainError.Storage }) { dao.updatePurchase(purchase.toEntity()) }
+
     override suspend fun deletePurchase(purchase: Purchase): Outcome<Unit> =
         outcomeOf({ DomainError.Storage }) { dao.deletePurchase(purchase.toEntity()) }
 }
