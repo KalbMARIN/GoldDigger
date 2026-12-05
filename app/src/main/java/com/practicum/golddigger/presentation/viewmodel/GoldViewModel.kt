@@ -7,6 +7,7 @@ import com.practicum.golddigger.domain.model.Portfolio
 import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.result.onFailure
 import com.practicum.golddigger.domain.result.onSuccess
 import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
@@ -144,8 +145,8 @@ class GoldViewModel @Inject constructor(
 
     private suspend fun refreshPrice(metal: MetalType) {
         flags.update { it.copy(isPriceLoading = true) }
-        refreshMarketRate(metal).onFailure { showError(it) }
-        val openDialog = openPriceDialogAfterRefresh
+        val outcome = refreshMarketRate(metal).onFailure { showError(it) }
+        val openDialog = openPriceDialogAfterRefresh && outcome is Outcome.Success
         openPriceDialogAfterRefresh = false
         flags.update {
             it.copy(isPriceLoading = false, isPriceDialogOpen = it.isPriceDialogOpen || openDialog)

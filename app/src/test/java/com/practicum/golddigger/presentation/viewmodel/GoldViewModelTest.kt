@@ -251,7 +251,7 @@ class GoldViewModelTest {
     }
 
     @Test
-    fun `refresh opens price dialog after load`() = runTest {
+    fun `successful refresh opens price dialog after load`() = runTest {
         val fakes = FakeUseCases(holdRequests = true)
         val viewModel = fakes.createViewModel()
 
@@ -261,6 +261,21 @@ class GoldViewModelTest {
         fakes.refreshMarketRate.calls.last().respond("210.0")
         assertTrue(viewModel.state.value.isPriceDialogOpen)
         assertEquals(BigDecimal("210.0"), viewModel.state.value.nbrbRate)
+    }
+
+    @Test
+    fun `failed refresh does not open price dialog`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.RefreshPrices)
+            fakes.refreshMarketRate.calls.last().fail(DomainError.Network)
+
+            assertEquals(GoldEvent.ShowError(DomainError.Network), awaitItem())
+        }
+        assertFalse(viewModel.state.value.isPriceDialogOpen)
+        assertFalse(viewModel.state.value.isPriceLoading)
     }
 
     @Test
