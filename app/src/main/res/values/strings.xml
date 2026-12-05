@@ -21,7 +21,6 @@
     <string name="chart_period_all">All</string>
     <string name="chart_empty">NBRB has no prices for this period</string>
     <string name="chart_retry">Retry</string>
-    <string name="chart_average_price">avg %1$s</string>
     <plurals name="chart_hidden_purchases">
         <item quantity="one">%d purchase before this period</item>
         <item quantity="other">%d purchases before this period</item>

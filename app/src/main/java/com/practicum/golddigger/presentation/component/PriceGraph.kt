@@ -124,7 +124,8 @@ fun PriceGraph(
                 val averageLineY = model.averageY?.let(::py) ?: 0f
                 val averageStroke = Stroke(
                     width = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx())),
                 )
                 val averageLine = Path().apply {
                     moveTo(left, averageLineY)

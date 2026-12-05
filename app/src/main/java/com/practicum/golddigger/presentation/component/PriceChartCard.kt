@@ -107,9 +107,7 @@ fun PriceChartCard(
 
                 is ChartUiState.Ready -> PriceGraph(
                     model = state.model,
-                    averageLabel = state.model.averageValue?.let { average ->
-                        stringResource(R.string.chart_average_price, formats.money(BigDecimal.valueOf(average)))
-                    },
+                    averageLabel = state.model.averageValue?.let { formats.money(BigDecimal.valueOf(it)) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
