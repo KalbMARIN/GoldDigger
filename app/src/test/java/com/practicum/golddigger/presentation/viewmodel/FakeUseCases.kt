@@ -17,9 +17,15 @@ import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.math.BigDecimal
 import java.time.Clock
@@ -40,6 +46,16 @@ class FakePortfolioSource {
     val quotes: Map<MetalType, MutableStateFlow<RateQuotes>> =
         MetalType.entries.associateWith { MutableStateFlow(RateQuotes(bankBuyback = null, nbrb = null)) }
 
+    var purchasesLoadDelayMillis = 0L
+    var purchaseSubscriptions = 0
+        private set
+
+    fun observePurchases(): Flow<List<Purchase>> = flow {
+        purchaseSubscriptions++
+        if (purchasesLoadDelayMillis > 0) delay(purchasesLoadDelayMillis)
+        emitAll(combine(purchases.values) { lists -> lists.flatMap { it } })
+    }
+
     fun setBankRate(metal: MetalType, rate: BigDecimal?) {
         quotes.getValue(metal).update { it.copy(bankBuyback = rate) }
     }
@@ -51,11 +67,15 @@ class FakePortfolioSource {
 
 class FakeObservePortfolio(private val source: FakePortfolioSource) : ObservePortfolioUseCase {
 
-    override fun invoke(metal: MetalType): Flow<Portfolio> =
-        combine(source.purchases.getValue(metal), source.quotes.getValue(metal)) { purchases, quotes ->
-            val newestFirst = purchases.sortedByDescending { it.date }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun invoke(metal: Flow<MetalType>): Flow<Portfolio> {
+        val quotesOfMetal = metal.flatMapLatest { selected ->
+            source.quotes.getValue(selected).map { selected to it }
+        }
+        return combine(source.observePurchases(), quotesOfMetal) { all, (selected, quotes) ->
+            val newestFirst = all.filter { it.metal == selected }.sortedByDescending { it.date }
             Portfolio(
-                metal = metal,
+                metal = selected,
                 purchases = newestFirst,
                 quotes = quotes,
                 summary = PortfolioCalculator.summarize(
@@ -65,6 +85,7 @@ class FakeObservePortfolio(private val source: FakePortfolioSource) : ObservePor
                 ),
             )
         }
+    }
 }
 
 class FakeRefreshMarketRate(

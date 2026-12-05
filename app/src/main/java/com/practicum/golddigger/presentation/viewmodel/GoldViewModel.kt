@@ -27,7 +27,6 @@ import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.toUi
 import com.practicum.golddigger.presentation.model.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -38,7 +37,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -48,7 +46,6 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class GoldViewModel @Inject constructor(
     observePortfolio: ObservePortfolioUseCase,
@@ -71,19 +68,17 @@ class GoldViewModel @Inject constructor(
     private val eventChannel = Channel<GoldEvent>(Channel.BUFFERED)
     val events: Flow<GoldEvent> = eventChannel.receiveAsFlow()
 
-    private val portfolio: StateFlow<Portfolio?> = selectedMetal
-        .flatMapLatest(observePortfolio::invoke)
+    private val portfolio: StateFlow<Portfolio?> = observePortfolio(selectedMetal)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val state: StateFlow<GoldDiggerState> =
         combine(selectedMetal, portfolio, flags) { metal, portfolio, flags ->
-            val current = portfolio?.takeIf { it.metal == metal }
             GoldDiggerState(
-                selectedMetal = metal,
-                purchases = current?.purchases.orEmpty(),
-                summary = current?.summary?.toUi() ?: GoldSummaryUi(),
-                bankRate = current?.quotes?.bankBuyback,
-                nbrbRate = current?.quotes?.nbrb,
+                selectedMetal = portfolio?.metal ?: metal,
+                purchases = portfolio?.purchases.orEmpty(),
+                summary = portfolio?.summary?.toUi() ?: GoldSummaryUi(),
+                bankRate = portfolio?.quotes?.bankBuyback,
+                nbrbRate = portfolio?.quotes?.nbrb,
                 addSheet = flags.addSheet,
                 isPriceDialogOpen = flags.isPriceDialogOpen,
                 purchaseToDelete = flags.purchaseToDelete,

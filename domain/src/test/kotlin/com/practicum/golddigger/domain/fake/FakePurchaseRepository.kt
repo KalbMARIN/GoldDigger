@@ -3,8 +3,11 @@ package com.practicum.golddigger.domain.fake
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.repository.PurchaseRepository
 import com.practicum.golddigger.domain.result.Outcome
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 class FakePurchaseRepository(
     initial: List<Purchase> = emptyList(),
@@ -14,8 +17,15 @@ class FakePurchaseRepository(
     val purchases = MutableStateFlow(initial)
     val added = mutableListOf<Purchase>()
     val deleted = mutableListOf<Purchase>()
+    var loadDelayMillis = 0L
+    var subscriptions = 0
+        private set
 
-    override fun observePurchases(): Flow<List<Purchase>> = purchases
+    override fun observePurchases(): Flow<List<Purchase>> = flow {
+        subscriptions++
+        if (loadDelayMillis > 0) delay(loadDelayMillis)
+        emitAll(purchases)
+    }
 
     override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> {
         added += purchase

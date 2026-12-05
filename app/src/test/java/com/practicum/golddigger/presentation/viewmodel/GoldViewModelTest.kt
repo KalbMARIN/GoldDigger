@@ -8,10 +8,15 @@ import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.model.GoldAction
+import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -414,6 +419,46 @@ class GoldViewModelTest {
         viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
 
         assertEquals(listOf(silver), viewModel.state.value.purchases)
+    }
+
+    @Test
+    fun `metal switch keeps purchases of the shown metal on screen`() = runTest {
+        val fakes = FakeUseCases().apply { source.purchasesLoadDelayMillis = 50 }
+        val gold = goldPurchase(weight = "10", price = "200")
+        val silver = Purchase(
+            id = 2,
+            metal = MetalType.SILVER,
+            weightGrams = BigDecimal("100"),
+            pricePerGram = BigDecimal("3"),
+            date = LocalDate.of(2026, 3, 1),
+        )
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(gold)
+        fakes.source.purchases.getValue(MetalType.SILVER).value = listOf(silver)
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("250"))
+        fakes.source.setBankRate(MetalType.SILVER, BigDecimal("4"))
+        val viewModel = fakes.createViewModel()
+        val seen = mutableListOf<GoldDiggerState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.toList(seen) }
+        advanceUntilIdle()
+        val loaded = seen.size - 1
+
+        repeat(3) {
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+            advanceUntilIdle()
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.GOLD))
+            advanceUntilIdle()
+        }
+
+        assertEquals(1, fakes.source.purchaseSubscriptions)
+        val shown = seen.drop(loaded)
+        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), shown.map { it.selectedMetal }.distinct())
+        shown.forEach { state ->
+            val expected = if (state.selectedMetal == MetalType.GOLD) gold else silver
+            assertEquals(listOf(expected), state.purchases)
+            assertEquals(0, expected.weightGrams.compareTo(state.summary.totalWeight))
+            val expectedRate = if (state.selectedMetal == MetalType.GOLD) BigDecimal("250") else BigDecimal("4")
+            assertEquals(expectedRate, state.bankRate)
+        }
     }
 
     @Test
