@@ -63,11 +63,22 @@ fun PriceChartCard(
             .border(BorderStroke(1.dp, borderBrush), RoundedCornerShape(16.dp))
             .padding(top = 12.dp, bottom = 12.dp, start = 12.dp, end = 16.dp),
     ) {
-        PeriodSelector(
-            selected = period,
-            onSelect = { onAction(GoldAction.SelectPeriod(it)) },
-            modifier = Modifier.align(Alignment.End),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val hidden = (state as? ChartUiState.Ready)?.model?.hiddenPurchaseCount ?: 0
+            Text(
+                text = if (hidden > 0) pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden) else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurface,
+                maxLines = 2,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp, end = 8.dp),
+            )
+            PeriodSelector(
+                selected = period,
+                onSelect = { onAction(GoldAction.SelectPeriod(it)) },
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Box(
             modifier = Modifier
@@ -96,15 +107,6 @@ fun PriceChartCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        }
-        val hidden = (state as? ChartUiState.Ready)?.model?.hiddenPurchaseCount ?: 0
-        if (hidden > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurface,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
     }
 }

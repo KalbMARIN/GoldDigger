@@ -22,7 +22,7 @@
     <string name="chart_empty">NBRB has no prices for this period</string>
     <string name="chart_retry">Retry</string>
     <plurals name="chart_hidden_purchases">
-        <item quantity="one">%d purchase is outside this period</item>
-        <item quantity="other">%d purchases are outside this period</item>
+        <item quantity="one">%d purchase before this period</item>
+        <item quantity="other">%d purchases before this period</item>
     </plurals>
 </resources>
