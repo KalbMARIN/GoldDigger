@@ -8,7 +8,7 @@ import retrofit2.http.Query
 interface NbRbApi {
     @GET("bankingots/prices/{metalId}")
     suspend fun getPrices(
-        @Path("metalId") metalId: Int = 0,
+        @Path("metalId") metalId: Int,
         @Query("startDate") startDate: String,
         @Query("endDate") endDate: String
     ): List<NbRbPriceResponse>
