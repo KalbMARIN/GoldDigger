@@ -57,7 +57,6 @@ fun MetalSelector(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
 
-
     ) {
         MetalType.entries.forEach { metal ->
             val isSelected = metal == selectedMetal

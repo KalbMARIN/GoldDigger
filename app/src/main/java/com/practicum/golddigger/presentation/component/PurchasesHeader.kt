@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +57,6 @@ fun PurchasesHeader(
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        // Общий контейнер-пилюля для кнопок
         Row(
             modifier = Modifier
                 .background(
@@ -70,11 +68,10 @@ fun PurchasesHeader(
                     brush = borderBrush,
                     shape = RoundedCornerShape(24.dp)
                 )
-                .padding(4.dp), // Внутренний зазор, чтобы активный кружок не прилипал к границам
+                .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp) // Фиксированный зазор между кнопками
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 1. Кнопка списка
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -94,7 +91,6 @@ fun PurchasesHeader(
                 )
             }
 
-            // 2. Кнопка графика
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -113,7 +109,6 @@ fun PurchasesHeader(
                 )
             }
 
-
         }
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -122,17 +117,17 @@ fun PurchasesHeader(
             modifier = Modifier
                 .height(40.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primary, // Твой фирменный золотой/желтый цвет
-                    shape = RoundedCornerShape(20.dp) // Овальная форма "пилюли"
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(20.dp)
                 )
                 .clickable { onAddClick() }
-                .padding(start = 12.dp, end = 8.dp), // Внутренние отступы по бокам
+                .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp) // Зазор между текстом и плюсом
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = "Add",
-                color = Color.Black, // Текст строго черный для высокого контраста
+                color = Color.Black,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
             )
             Icon(

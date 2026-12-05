@@ -61,7 +61,6 @@ import com.practicum.golddigger.presentation.model.ProfitTrend
 import com.practicum.golddigger.presentation.theme.ui.Gray300
 import com.practicum.golddigger.presentation.theme.ui.Gray500
 
-
 @Composable
 fun SummaryCard(
     summary: GoldSummaryUi,
@@ -87,7 +86,7 @@ fun SummaryCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface // Глубокий темный
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             border = BorderStroke(1.dp, borderBrush),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
@@ -103,13 +102,11 @@ fun SummaryCard(
                 ) {
 
                     val infiniteTransition = rememberInfiniteTransition(label = "ShimmerTransition")
-                    // Общее время цикла = 4.5 секунды (полет) + 6 секунд (пауза) = 10.5 секунд
                     val totalCycleDuration = 3500 + 6000
                     val shimmerX by infiniteTransition.animateFloat(
                         initialValue = -5f,
                         targetValue = 5f,
                         animationSpec = infiniteRepeatable(
-                            // Блик пролетает за 1.5 секунды, а потом ждет 3 секунды перед новым стартом
                             animation = keyframes {
                                 durationMillis = totalCycleDuration
 
@@ -127,13 +124,13 @@ fun SummaryCard(
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .width(140.dp) // Делаем область тени пошире для о-о-очень мягкого перехода
-                            .padding(start = 88.dp) // Сдвигаем начало тени к правому краю слитка
+                            .width(140.dp)
+                            .padding(start = 88.dp)
                             .background(
                                 brush = Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color.Black.copy(alpha = 0.9f), // У самого слитка — темно
-                                        Color.Transparent          // В сторону текста — тает
+                                        Color.Black.copy(alpha = 0.9f),
+                                        Color.Transparent
                                     )
                                 )
                             )
@@ -143,10 +140,10 @@ fun SummaryCard(
                         painter = painterResource(id = barImage),
                         contentDescription = null,
                         modifier = Modifier
-                            .fillMaxHeight() // Занимает ровно 115dp по ширине
+                            .fillMaxHeight()
                             .width(110.dp)
                             .align(Alignment.CenterStart)
-                            .padding(start = 1.dp, bottom = 1.dp, top = 1.dp) // Чтобы не перекрывать рамку карточки
+                            .padding(start = 1.dp, bottom = 1.dp, top = 1.dp)
 
                             .clip(
                                 RoundedCornerShape(
@@ -163,7 +160,6 @@ fun SummaryCard(
                                             top = 0f,
                                             right = size.width,
                                             bottom = size.height,
-                                            // Скругляем только левый топ и левый боттом на 15dp
                                             topLeftCornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx()),
                                             bottomLeftCornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx()),
                                             topRightCornerRadius = CornerRadius(15.dp.toPx(), 15.dp.toPx()),
@@ -175,9 +171,8 @@ fun SummaryCard(
                                 drawContext.canvas.withSave {
                                     drawContext.canvas.clipPath(clipPath)
 
-                                    drawContent() // Рисуем слиток внутри маски
+                                    drawContent()
 
-                                    // Математика твоего блика (оставляем без изменений)
                                     val width = size.width
                                     val height = size.height
                                     val xPosition = width * shimmerX
@@ -201,7 +196,6 @@ fun SummaryCard(
                     )
                 }
 
-
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -219,8 +213,8 @@ fun SummaryCard(
                         )
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant, // Твой BackgroundDark (1A1A1D)
-                            shape = RoundedCornerShape(16.dp), // Небольшое скругление
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .wrapContentSize()
 
@@ -259,7 +253,6 @@ fun SummaryCard(
                         }
                     }
 
-
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val profitColor = when (summary.trend) {
@@ -296,7 +289,7 @@ fun SummaryCard(
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.surfaceTint // Темный разделитель
+                        color = MaterialTheme.colorScheme.surfaceTint
                     )
 
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -318,7 +311,6 @@ fun SummaryCard(
         }
     }
 }
-
 
 @Composable
 private fun SummaryStat(

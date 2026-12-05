@@ -131,7 +131,6 @@ fun AddGoldSheet(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-
                 Button(
                     onClick = { onAction(GoldAction.SavePurchase) },
                     enabled = state.canSave,

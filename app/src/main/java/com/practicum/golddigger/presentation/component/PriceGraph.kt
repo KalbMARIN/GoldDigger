@@ -58,7 +58,6 @@ fun PriceGraph(
 
     var isAnimationInitialized by remember { mutableStateOf(false) }
 
-
     LaunchedEffect(marketHistory) {
         if (marketHistory.isNotEmpty()) {
             isAnimationInitialized = false
@@ -85,7 +84,6 @@ fun PriceGraph(
             .padding(top = 20.dp, bottom = 12.dp, start = 12.dp, end = 20.dp)
     ) {
 
-
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,7 +92,6 @@ fun PriceGraph(
 
             val totalWidth = size.width
             val totalHeight = size.height
-
 
             val paddingLeft = 32.dp.toPx()
             val paddingBottom = 32.dp.toPx()
@@ -112,7 +109,6 @@ fun PriceGraph(
             val absoluteMin = if (userMin > 0.0) minOf(marketMin, userMin) else marketMin
 
             val priceRange = if (absoluteMax == absoluteMin) 1.0 else absoluteMax - absoluteMin
-
 
             val stepYCount = 5
             val priceStep = priceRange / stepYCount
@@ -191,7 +187,6 @@ fun PriceGraph(
                     fillPath.lineTo(x, animatedY)
                 }
 
-
                 if (index == marketHistory.size - 1) {
                     fillPath.lineTo(x, graphHeight)
                     fillPath.close()
@@ -245,7 +240,6 @@ fun PriceGraph(
                     val animatedCircleY =
                         graphHeight - (graphHeight - circleY) * animationProgress.value
 
-
                     drawCircle(
                         color = Color(0xFF0F0F10),
                         radius = 6.dp.toPx(),
@@ -263,7 +257,6 @@ fun PriceGraph(
             }
 
             textPaint.textAlign = android.graphics.Paint.Align.CENTER
-
 
             if (marketHistory.isNotEmpty()) {
                 val apiDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())

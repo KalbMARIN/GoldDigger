@@ -86,7 +86,6 @@ fun PriceSheet(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-
                 Button(
                     onClick = { onAction(GoldAction.SaveBankPrice(rateText)) },
                     enabled = !rateInvalid,

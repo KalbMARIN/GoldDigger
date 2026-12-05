@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,7 +51,7 @@ fun PurchaseItem(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
             .combinedClickable(
-                onClick = { /* Можно добавить открытие деталей, если захочешь */ },
+                onClick = {},
                 onLongClick = onLongClick
             ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -70,7 +69,7 @@ fun PurchaseItem(
                     text = remember(purchase.date, locale) {
                         purchase.date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", locale))
                     },
-                    color = MaterialTheme.colorScheme.onSurface, // Твой TextSecondary
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
