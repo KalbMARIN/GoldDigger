@@ -74,6 +74,20 @@ class PortfolioScreenTest {
     }
 
     @Test
+    fun undoStillWorksAfterSwitchingMetal() {
+        store(weight = "5")
+        composeRule.onNodeWithText(weight("5")).performScrollTo().performTouchInput { swipeLeft() }
+        composeRule.waitUntilDoesNotExist(hasText(weight("5")))
+
+        composeRule.onNodeWithText(string(R.string.metal_silver)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.undo)).performClick()
+        composeRule.onNodeWithText(string(R.string.metal_gold)).performClick()
+
+        composeRule.waitUntilExactlyOneExists(hasText(weight("5")))
+    }
+
+    @Test
     fun metalSwitchShowsPurchasesOfThatMetal() {
         store(weight = "4")
         composeRule.waitUntilExactlyOneExists(hasText(weight("4")))

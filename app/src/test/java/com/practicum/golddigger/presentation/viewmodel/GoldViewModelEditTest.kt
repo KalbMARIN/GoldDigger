@@ -44,11 +44,9 @@ class GoldViewModelEditTest {
         val fakes = fakesWith(gold)
         val viewModel = fakes.createViewModel()
 
-        viewModel.events.test {
-            viewModel.onAction(GoldAction.DeletePurchase(gold))
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
 
-            assertEquals(GoldEvent.PurchaseDeleted(gold), awaitItem())
-        }
+        assertEquals(gold, viewModel.state.value.pendingUndo)
         assertEquals(listOf(gold), fakes.deletePurchase.deleted)
         assertTrue(viewModel.state.value.purchases.isEmpty())
     }
@@ -63,6 +61,46 @@ class GoldViewModelEditTest {
 
         assertEquals(listOf(gold), fakes.restorePurchase.restored)
         assertEquals(listOf(gold), viewModel.state.value.purchases)
+        assertNull(viewModel.state.value.pendingUndo)
+    }
+
+    @Test
+    fun `dismissed undo keeps the purchase deleted`() = runTest {
+        val fakes = fakesWith(gold)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
+
+        viewModel.onAction(GoldAction.DismissUndo(gold))
+
+        assertNull(viewModel.state.value.pendingUndo)
+        assertTrue(fakes.restorePurchase.restored.isEmpty())
+        assertTrue(viewModel.state.value.purchases.isEmpty())
+    }
+
+    @Test
+    fun `an error while undo is offered keeps the undo`() = runTest {
+        val fakes = fakesWith(gold).apply { refreshMarketRate.failure = DomainError.Network }
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.SelectMetal(MetalType.SILVER))
+
+            assertEquals(GoldEvent.ShowError(DomainError.Network), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(gold, viewModel.state.value.pendingUndo)
+    }
+
+    @Test
+    fun `dismissing an older undo keeps the newer one`() = runTest {
+        val viewModel = fakesWith(gold, otherGold).createViewModel()
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
+        viewModel.onAction(GoldAction.DeletePurchase(otherGold))
+
+        viewModel.onAction(GoldAction.DismissUndo(gold))
+
+        assertEquals(otherGold, viewModel.state.value.pendingUndo)
     }
 
     @Test
@@ -84,13 +122,10 @@ class GoldViewModelEditTest {
         val fakes = fakesWith(gold, otherGold)
         val viewModel = fakes.createViewModel()
 
-        viewModel.events.test {
-            viewModel.onAction(GoldAction.DeletePurchase(gold))
-            viewModel.onAction(GoldAction.DeletePurchase(otherGold))
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
+        viewModel.onAction(GoldAction.DeletePurchase(otherGold))
+        assertEquals(otherGold, viewModel.state.value.pendingUndo)
 
-            assertEquals(GoldEvent.PurchaseDeleted(gold), awaitItem())
-            assertEquals(GoldEvent.PurchaseDeleted(otherGold), awaitItem())
-        }
         viewModel.onAction(GoldAction.UndoDelete(gold))
 
         assertEquals(listOf(gold), viewModel.state.value.purchases)
@@ -105,8 +140,8 @@ class GoldViewModelEditTest {
             viewModel.onAction(GoldAction.DeletePurchase(gold))
 
             assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
-            expectNoEvents()
         }
+        assertNull(viewModel.state.value.pendingUndo)
         assertEquals(listOf(gold), viewModel.state.value.purchases)
     }
 
@@ -114,10 +149,9 @@ class GoldViewModelEditTest {
     fun `failed undo shows error`() = runTest {
         val fakes = fakesWith(gold).apply { restorePurchase.failure = DomainError.Storage }
         val viewModel = fakes.createViewModel()
-        viewModel.events.test {
-            viewModel.onAction(GoldAction.DeletePurchase(gold))
-            assertEquals(GoldEvent.PurchaseDeleted(gold), awaitItem())
+        viewModel.onAction(GoldAction.DeletePurchase(gold))
 
+        viewModel.events.test {
             viewModel.onAction(GoldAction.UndoDelete(gold))
 
             assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())

@@ -60,4 +60,5 @@ data class GoldDiggerState(
     val isGraphView: Boolean = false,
     val chartPeriod: HistoryPeriod = HistoryPeriod.ALL,
     val chart: ChartUiState = ChartUiState.Loading,
+    val pendingUndo: Purchase? = null,
 )

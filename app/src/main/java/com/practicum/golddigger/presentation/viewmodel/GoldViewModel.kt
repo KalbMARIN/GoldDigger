@@ -115,6 +115,7 @@ class GoldViewModel @Inject constructor(
                 isPriceDialogOpen = flags.isPriceDialogOpen,
                 isPriceLoading = flags.isPriceLoading,
                 isGraphView = flags.isGraphView,
+                pendingUndo = flags.pendingUndo,
                 chartPeriod = period,
                 chart = chart,
             )
@@ -170,6 +171,7 @@ class GoldViewModel @Inject constructor(
 
             is GoldAction.DeletePurchase -> delete(action.purchase)
             is GoldAction.UndoDelete -> restore(action.purchase)
+            is GoldAction.DismissUndo -> dismissUndo(action.purchase)
             is GoldAction.EditPurchase -> openEditSheet(action.purchase)
 
             GoldAction.RefreshPrices -> {
@@ -298,12 +300,17 @@ class GoldViewModel @Inject constructor(
     private fun delete(purchase: Purchase) {
         viewModelScope.launch {
             deletePurchase(purchase)
-                .onSuccess { eventChannel.send(GoldEvent.PurchaseDeleted(purchase)) }
+                .onSuccess { flags.update { it.copy(pendingUndo = purchase) } }
                 .onFailure { showError(it) }
         }
     }
 
+    private fun dismissUndo(purchase: Purchase) {
+        flags.update { if (it.pendingUndo == purchase) it.copy(pendingUndo = null) else it }
+    }
+
     private fun restore(purchase: Purchase) {
+        dismissUndo(purchase)
         viewModelScope.launch {
             restorePurchase(purchase).onFailure { showError(it) }
         }
@@ -325,6 +332,7 @@ class GoldViewModel @Inject constructor(
         val isPriceDialogOpen: Boolean = false,
         val isPriceLoading: Boolean = false,
         val isGraphView: Boolean = false,
+        val pendingUndo: Purchase? = null,
     )
 
     private sealed interface HistoryRequest {

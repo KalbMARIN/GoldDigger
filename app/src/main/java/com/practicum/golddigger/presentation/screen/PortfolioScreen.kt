@@ -58,26 +58,16 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val errorSnackbar = remember { SnackbarSlot() }
 
     LaunchedEffect(viewModel, lifecycleOwner, resources) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var shownSnackbar: Job? = null
             viewModel.events.collect { event ->
-                shownSnackbar?.cancel()
-                shownSnackbar = launch {
-                    when (event) {
-                        is GoldEvent.ShowError ->
+                when (event) {
+                    is GoldEvent.ShowError -> {
+                        errorSnackbar.job?.cancel()
+                        errorSnackbar.job = launch {
                             snackbarHostState.showSnackbar(resources.getString(event.error.messageRes()))
-
-                        is GoldEvent.PurchaseDeleted -> {
-                            val result = snackbarHostState.showSnackbar(
-                                message = resources.getString(R.string.purchase_deleted),
-                                actionLabel = resources.getString(R.string.undo),
-                                duration = SnackbarDuration.Long,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                viewModel.onAction(GoldAction.UndoDelete(event.purchase))
-                            }
                         }
                     }
                 }
@@ -85,7 +75,27 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
         }
     }
 
+    val pendingUndo = state.pendingUndo
+    LaunchedEffect(pendingUndo, resources) {
+        if (pendingUndo == null) return@LaunchedEffect
+        errorSnackbar.job?.cancel()
+        val result = snackbarHostState.showSnackbar(
+            message = resources.getString(R.string.purchase_deleted),
+            actionLabel = resources.getString(R.string.undo),
+            duration = SnackbarDuration.Long,
+        )
+        val action = when (result) {
+            SnackbarResult.ActionPerformed -> GoldAction.UndoDelete(pendingUndo)
+            SnackbarResult.Dismissed -> GoldAction.DismissUndo(pendingUndo)
+        }
+        viewModel.onAction(action)
+    }
+
     PortfolioScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbarHostState)
+}
+
+private class SnackbarSlot {
+    var job: Job? = null
 }
 
 @Composable

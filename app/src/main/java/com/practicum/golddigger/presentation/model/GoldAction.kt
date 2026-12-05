@@ -15,6 +15,7 @@ sealed interface GoldAction {
     data class SaveBankPrice(val text: String) : GoldAction
     data class DeletePurchase(val purchase: Purchase) : GoldAction
     data class UndoDelete(val purchase: Purchase) : GoldAction
+    data class DismissUndo(val purchase: Purchase) : GoldAction
     data class EditPurchase(val purchase: Purchase) : GoldAction
     data object OpenDatePicker : GoldAction
     data object CloseDatePicker : GoldAction
