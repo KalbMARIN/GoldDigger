@@ -11,5 +11,5 @@ import java.time.Clock
 object TimeModule {
 
     @Provides
-    fun provideClock(): Clock = Clock.systemDefaultZone()
+    fun provideClock(): Clock = SystemZoneClock()
 }
