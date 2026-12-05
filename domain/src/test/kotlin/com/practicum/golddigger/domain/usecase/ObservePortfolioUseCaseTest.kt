@@ -6,6 +6,7 @@ import com.practicum.golddigger.domain.fake.FakeMarketRateRepository
 import com.practicum.golddigger.domain.fake.FakePurchaseRepository
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -18,6 +19,7 @@ import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ObservePortfolioUseCaseTest {
 
     private val purchases = FakePurchaseRepository()

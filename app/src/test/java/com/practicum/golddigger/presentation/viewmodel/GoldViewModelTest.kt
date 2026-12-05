@@ -10,6 +10,7 @@ import com.practicum.golddigger.presentation.format.toUtcMillis
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -28,6 +29,7 @@ import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDate
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GoldViewModelTest {
 
     @get:Rule
