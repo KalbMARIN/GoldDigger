@@ -12,6 +12,7 @@ android {
         applicationId = "com.practicum.golddigger"
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "com.practicum.golddigger.HiltTestRunner"
     }
 
     buildTypes {
@@ -71,6 +72,9 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
