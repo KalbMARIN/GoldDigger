@@ -119,6 +119,26 @@ class MarketRateRepositoryImplTest {
     }
 
     @Test
+    fun `html body is server error`() = runTest {
+        server.enqueue(MockResponse().setBody("<html>maintenance</html>").addHeader("Content-Type", "text/html"))
+
+        assertEquals(
+            Outcome.Failure(DomainError.Server),
+            repository.refreshLatestRate(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
+    fun `truncated json is server error`() = runTest {
+        server.enqueue(json("""[{"Date":"2026-12-04T00:00:00","MetalId":0,"""))
+
+        assertEquals(
+            Outcome.Failure(DomainError.Server),
+            repository.refreshLatestRate(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
     fun `wrong json shape is server error`() = runTest {
         server.enqueue(json("""{"Date":"2026-12-03T00:00:00"}"""))
 
