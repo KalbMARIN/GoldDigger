@@ -70,6 +70,7 @@ fun PriceCard(
                     label = stringResource(R.string.bank_buyback_rate),
                     rate = state.bankRate,
                     color = MaterialTheme.colorScheme.primary,
+                    showZeroWhenEmpty = true,
                     modifier = Modifier
                         .clickable(
                             onClickLabel = stringResource(R.string.edit_bank_buyback_rate),
@@ -110,6 +111,7 @@ private fun RateRow(
     rate: BigDecimal?,
     color: Color,
     modifier: Modifier = Modifier,
+    showZeroWhenEmpty: Boolean = false,
 ) {
     val formats = rememberNumberFormats()
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
@@ -124,12 +126,17 @@ private fun RateRow(
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(end = 8.dp),
             )
+            val amount = when {
+                rate != null -> formats.money(rate)
+                showZeroWhenEmpty -> formats.money(BigDecimal.ZERO)
+                else -> NO_VALUE
+            }
             CurrencyText(
-                amount = rate?.let(formats::money) ?: NO_VALUE,
+                amount = amount,
                 currency = CURRENCY_BYN,
                 amountStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 currencyStyle = MaterialTheme.typography.labelSmall,
-                color = color,
+                color = if (rate != null) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
