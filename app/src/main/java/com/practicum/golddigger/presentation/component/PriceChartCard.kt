@@ -113,7 +113,10 @@ fun PriceChartCard(
                 text = pluralStringResource(R.plurals.chart_hidden_purchases, hidden, hidden),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(top = 8.dp),
             )
         }
     }
