@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,22 +57,20 @@ fun PriceCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = topInset + 4.dp, bottom = 4.dp, start = 16.dp, end = 4.dp),
+                .padding(top = topInset + 8.dp, bottom = 12.dp, start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RateRow(
                     label = stringResource(R.string.nbrb_rate_label),
                     rate = state.nbrbRate,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(vertical = 4.dp),
                 )
                 RateRow(
                     label = stringResource(R.string.bank_buyback_rate),
                     rate = state.bankRate,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
                         .clickable(
                             onClickLabel = stringResource(R.string.edit_bank_buyback_rate),
                             role = Role.Button,

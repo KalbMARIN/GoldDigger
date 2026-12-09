@@ -88,6 +88,13 @@ class PortfolioScreenTest {
     }
 
     @Test
+    fun bankRateRowOpensBuybackSheet() {
+        composeRule.onNodeWithText(string(R.string.bank_buyback_rate)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.buyback_rate_today)).assertIsDisplayed()
+    }
+
+    @Test
     fun metalSwitchShowsPurchasesOfThatMetal() {
         store(weight = "4")
         composeRule.waitUntilExactlyOneExists(hasText(weight("4")))
