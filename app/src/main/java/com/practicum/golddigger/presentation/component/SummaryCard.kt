@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
@@ -202,13 +201,6 @@ private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier)
             },
             color = colors.primary,
         )
-        if (summary.rateSource == RateSource.NBRB) {
-            Text(
-                text = stringResource(R.string.valued_by_nbrb),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
 
         Spacer(modifier = Modifier.height(4.dp))
 

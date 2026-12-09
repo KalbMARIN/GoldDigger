@@ -8,7 +8,6 @@
     <string name="purchased_grams">Purchased, g</string>
     <string name="spent_byn">Spent, BYN</string>
     <string name="average_price_byn_per_gram">Avg price, BYN/g</string>
-    <string name="valued_by_nbrb">by NBRB rate</string>
     <string name="nbrb_rate_label">NBRB rate, BYN</string>
     <string name="bank_buyback_rate">Bank buyback rate</string>
     <string name="refresh_rates">Refresh rates</string>

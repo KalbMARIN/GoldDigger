@@ -6,7 +6,6 @@
     <string name="purchased_grams">Куплено, г</string>
     <string name="spent_byn">Потрачено, BYN</string>
     <string name="average_price_byn_per_gram">Ср. цена, BYN/г</string>
-    <string name="valued_by_nbrb">по курсу НБРБ</string>
     <string name="nbrb_rate_label">Курс НБРБ, BYN</string>
     <string name="bank_buyback_rate">Курс выкупа банка</string>
     <string name="refresh_rates">Обновить курсы</string>
