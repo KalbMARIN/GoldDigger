@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -235,21 +237,25 @@ private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier)
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = colors.outline)
 
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SummaryStat(
-                label = stringResource(R.string.spent_byn),
-                value = formats.money(summary.totalInvested),
-                modifier = Modifier.padding(end = 12.dp),
-            )
-            SummaryStat(
-                label = stringResource(R.string.average_price_byn_per_gram),
-                value = summary.averagePrice?.let(formats::money) ?: NO_VALUE,
-                alignment = Alignment.End,
-            )
+        val spent = stringResource(R.string.spent_byn)
+        val spentValue = formats.money(summary.totalInvested)
+        val average = stringResource(R.string.average_price_byn_per_gram)
+        val averageValue = summary.averagePrice?.let(formats::money) ?: NO_VALUE
+        if (LocalDensity.current.fontScale < LARGE_FONT_SCALE) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                SummaryStat(label = spent, value = spentValue, modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
+                SummaryStat(label = average, value = averageValue, modifier = Modifier.weight(1f), alignment = Alignment.End)
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SummaryStat(label = spent, value = spentValue)
+                SummaryStat(label = average, value = averageValue)
+            }
         }
     }
 }
@@ -261,13 +267,23 @@ private fun SummaryStat(
     modifier: Modifier = Modifier,
     alignment: Alignment.Horizontal = Alignment.Start,
 ) {
+    val labelStyle = MaterialTheme.typography.labelSmall
+    val valueStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
     Column(modifier = modifier, horizontalAlignment = alignment) {
-        Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = labelStyle,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize),
+        )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = value,
             color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            style = valueStyle,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = valueStyle.fontSize),
         )
     }
 }
