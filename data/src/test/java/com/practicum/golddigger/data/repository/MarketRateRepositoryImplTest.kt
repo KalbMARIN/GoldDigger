@@ -159,6 +159,16 @@ class MarketRateRepositoryImplTest {
     }
 
     @Test
+    fun `non numeric value is server error`() = runTest {
+        server.enqueue(json("""[{"Date":"2026-12-03T00:00:00","MetalId":0,"Value":"abc"}]"""))
+
+        assertEquals(
+            Outcome.Failure(DomainError.Server),
+            repository.getPriceHistory(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
     fun `unknown fields are ignored`() = runTest {
         server.enqueue(
             json("""[{"Date":"2026-12-03T00:00:00","MetalId":0,"Value":100.5,"Currency":{"Code":933}}]"""),
