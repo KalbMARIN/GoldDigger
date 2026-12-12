@@ -10,4 +10,5 @@ sealed interface DomainError {
     data object InvalidBackup : DomainError
     data object EmptyBackup : DomainError
     data object UnsupportedBackupVersion : DomainError
+    data object UnreadableBackup : DomainError
 }

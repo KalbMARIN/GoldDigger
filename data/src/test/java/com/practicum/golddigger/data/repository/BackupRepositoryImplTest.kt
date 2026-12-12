@@ -66,10 +66,10 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `a missing file is a storage error`() = runTest {
+    fun `a file that cannot be opened is reported as unreadable`() = runTest {
         val missing = File(folder.root, "missing.json")
 
-        assertEquals(Outcome.Failure(DomainError.Storage), repository.read(missing.location()))
+        assertEquals(Outcome.Failure(DomainError.UnreadableBackup), repository.read(missing.location()))
     }
 
     @Test

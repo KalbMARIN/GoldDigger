@@ -48,7 +48,8 @@
     <string name="error_invalid_input">Check the entered values</string>
     <string name="error_unknown">Something went wrong</string>
     <string name="error_invalid_backup">This file is not a GoldDigger backup</string>
-    <string name="error_empty_backup">The file is empty</string>
+    <string name="error_empty_backup">The file has no purchases</string>
+    <string name="error_unreadable_backup">Could not read the file</string>
     <string name="error_unsupported_backup_version">This backup was made by a newer version of the app</string>
 
     <string name="chart_period_month">1M</string>

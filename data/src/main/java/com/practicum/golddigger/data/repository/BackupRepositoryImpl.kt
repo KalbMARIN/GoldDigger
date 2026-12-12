@@ -34,7 +34,7 @@ class BackupRepositoryImpl @Inject constructor(
     }
 
     override suspend fun read(source: BackupLocation): Outcome<Backup> = withContext(io) {
-        val bytes = outcomeOf({ DomainError.Storage }) {
+        val bytes = outcomeOf({ DomainError.UnreadableBackup }) {
             val input = resolver.openInputStream(Uri.parse(source.value))
                 ?: throw FileNotFoundException(source.value)
             input.use { it.readAtMost(MAX_BACKUP_BYTES) }

@@ -46,7 +46,8 @@
     <string name="error_invalid_input">Проверьте введённые значения</string>
     <string name="error_unknown">Что-то пошло не так</string>
     <string name="error_invalid_backup">Этот файл не является копией GoldDigger</string>
-    <string name="error_empty_backup">Файл пустой</string>
+    <string name="error_empty_backup">В файле нет покупок</string>
+    <string name="error_unreadable_backup">Не удалось прочитать файл</string>
     <string name="error_unsupported_backup_version">Копия сделана более новой версией приложения</string>
 
     <string name="chart_period_month">1М</string>

@@ -15,4 +15,5 @@ fun DomainError.messageRes(): Int = when (this) {
     DomainError.InvalidBackup -> R.string.error_invalid_backup
     DomainError.EmptyBackup -> R.string.error_empty_backup
     DomainError.UnsupportedBackupVersion -> R.string.error_unsupported_backup_version
+    DomainError.UnreadableBackup -> R.string.error_unreadable_backup
 }
