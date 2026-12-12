@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.golddigger.android.library)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
@@ -26,7 +27,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.javax.inject)
 

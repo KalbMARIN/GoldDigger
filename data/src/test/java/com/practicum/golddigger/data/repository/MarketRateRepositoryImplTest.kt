@@ -2,6 +2,7 @@ package com.practicum.golddigger.data.repository
 
 import app.cash.turbine.test
 import com.practicum.golddigger.data.remote.NbRbApi
+import com.practicum.golddigger.data.remote.NbRbJson
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.result.DomainError
@@ -23,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -41,7 +41,7 @@ class MarketRateRepositoryImplTest {
         server.start()
         val api = Retrofit.Builder()
             .baseUrl(server.url("/"))
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(NbRbJson.converterFactory())
             .build()
             .create(NbRbApi::class.java)
         repository = MarketRateRepositoryImpl(api)
@@ -144,6 +144,47 @@ class MarketRateRepositoryImplTest {
 
         assertEquals(
             Outcome.Failure(DomainError.Server),
+            repository.getPriceHistory(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
+    fun `empty body is server error`() = runTest {
+        server.enqueue(json(""))
+
+        assertEquals(
+            Outcome.Failure(DomainError.Server),
+            repository.getPriceHistory(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
+    fun `unknown fields are ignored`() = runTest {
+        server.enqueue(
+            json("""[{"Date":"2026-12-03T00:00:00","MetalId":0,"Value":100.5,"Currency":{"Code":933}}]"""),
+        )
+
+        assertEquals(
+            Outcome.Success(listOf(PricePoint(LocalDate.of(2026, 12, 3), BigDecimal.valueOf(100.5)))),
+            repository.getPriceHistory(MetalType.GOLD, from, to),
+        )
+    }
+
+    @Test
+    fun `point without value is skipped`() = runTest {
+        server.enqueue(
+            json(
+                """
+                [
+                  {"Date":"2026-12-02T00:00:00","MetalId":0},
+                  {"Date":"2026-12-03T00:00:00","MetalId":0,"Value":100.5}
+                ]
+                """.trimIndent(),
+            ),
+        )
+
+        assertEquals(
+            Outcome.Success(listOf(PricePoint(LocalDate.of(2026, 12, 3), BigDecimal.valueOf(100.5)))),
             repository.getPriceHistory(MetalType.GOLD, from, to),
         )
     }

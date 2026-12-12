@@ -1,7 +1,5 @@
 package com.practicum.golddigger.data.repository
 
-import com.google.gson.JsonParseException
-import com.google.gson.stream.MalformedJsonException
 import com.practicum.golddigger.data.error.outcomeOf
 import com.practicum.golddigger.data.mapper.nbrbId
 import com.practicum.golddigger.data.mapper.toApiString
@@ -17,8 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
-import java.io.EOFException
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -63,9 +61,8 @@ class MarketRateRepositoryImpl @Inject constructor(
         }
 
     private fun errorOf(e: Exception): DomainError = when (e) {
-        is MalformedJsonException, is EOFException -> DomainError.Server
+        is SerializationException, is HttpException -> DomainError.Server
         is IOException -> DomainError.Network
-        is HttpException, is JsonParseException, is IllegalStateException -> DomainError.Server
         else -> DomainError.Unknown
     }
 }

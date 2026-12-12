@@ -60,7 +60,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
 
     implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
 

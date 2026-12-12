@@ -1,6 +1,7 @@
 package com.practicum.golddigger.data.remote
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -18,8 +19,9 @@ interface NbRbApi {
     }
 }
 
+@Serializable
 data class NbRbPriceResponse(
-    @SerializedName("Date") val date: String?,
-    @SerializedName("MetalId") val metalId: Int?,
-    @SerializedName("Value") val value: Double?
+    @SerialName("Date") val date: String? = null,
+    @SerialName("MetalId") val metalId: Int? = null,
+    @SerialName("Value") val value: Double? = null
 )
