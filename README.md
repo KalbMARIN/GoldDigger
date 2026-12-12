@@ -37,9 +37,9 @@ moved against what you paid.
 | DI | Hilt |
 | Async | Kotlin Coroutines, Flow |
 | Storage | Room, DataStore |
-| Network | Retrofit, OkHttp |
+| Network | Retrofit, OkHttp, kotlinx.serialization |
 | Tests | JUnit 4, kotlinx-coroutines-test, Turbine, Robolectric, MockWebServer, Compose UI tests |
-| Build | Gradle version catalog, convention plugins in `build-logic` |
+| Build | Gradle version catalog, convention plugins in `build-logic`, R8 for release builds |
 
 Minimum SDK 24 (Android 7.0), target SDK 35. `java.time` is used on older devices through core
 library desugaring.
