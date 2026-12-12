@@ -1,6 +1,7 @@
 package com.practicum.golddigger.di
 
 import com.practicum.golddigger.domain.dispatcher.DefaultDispatcher
+import com.practicum.golddigger.domain.dispatcher.IoDispatcher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,4 +16,8 @@ object DispatchersModule {
     @Provides
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 }

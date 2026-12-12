@@ -4,12 +4,18 @@ import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
 import com.practicum.golddigger.domain.usecase.AddPurchaseUseCaseImpl
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ExportBackupUseCase
+import com.practicum.golddigger.domain.usecase.ExportBackupUseCaseImpl
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
+import com.practicum.golddigger.domain.usecase.ImportBackupUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
 import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCaseImpl
+import com.practicum.golddigger.domain.usecase.PrepareImportUseCase
+import com.practicum.golddigger.domain.usecase.PrepareImportUseCaseImpl
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCaseImpl
 import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
@@ -53,4 +59,13 @@ abstract class UseCaseModule {
 
     @Binds
     abstract fun bindGetPriceHistory(impl: GetPriceHistoryUseCaseImpl): GetPriceHistoryUseCase
+
+    @Binds
+    abstract fun bindExportBackup(impl: ExportBackupUseCaseImpl): ExportBackupUseCase
+
+    @Binds
+    abstract fun bindPrepareImport(impl: PrepareImportUseCaseImpl): PrepareImportUseCase
+
+    @Binds
+    abstract fun bindImportBackup(impl: ImportBackupUseCaseImpl): ImportBackupUseCase
 }

@@ -1,8 +1,10 @@
 package com.practicum.golddigger.di
 
+import com.practicum.golddigger.data.repository.BackupRepositoryImpl
 import com.practicum.golddigger.data.repository.BankRateRepositoryImpl
 import com.practicum.golddigger.data.repository.MarketRateRepositoryImpl
 import com.practicum.golddigger.data.repository.PurchaseRepositoryImpl
+import com.practicum.golddigger.domain.repository.BackupRepository
 import com.practicum.golddigger.domain.repository.BankRateRepository
 import com.practicum.golddigger.domain.repository.MarketRateRepository
 import com.practicum.golddigger.domain.repository.PurchaseRepository
@@ -23,4 +25,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindMarketRateRepository(impl: MarketRateRepositoryImpl): MarketRateRepository
+
+    @Binds
+    abstract fun bindBackupRepository(impl: BackupRepositoryImpl): BackupRepository
 }
