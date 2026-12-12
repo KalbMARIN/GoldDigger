@@ -17,7 +17,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Temporary: lets the release build be installed until a real release key exists.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
