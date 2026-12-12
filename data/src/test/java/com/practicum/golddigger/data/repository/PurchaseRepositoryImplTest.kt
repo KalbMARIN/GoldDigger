@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import com.practicum.golddigger.data.local.GoldDatabase
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -110,5 +111,37 @@ class PurchaseRepositoryImplTest {
             assertEquals(listOf(saved), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `purchases added in a batch are all stored`() = runTest {
+        val batch = listOf(purchase(day = 1), purchase(day = 2, metal = MetalType.SILVER))
+
+        assertEquals(Outcome.Success(Unit), repository.addPurchases(batch))
+
+        val stored = (repository.getPurchases() as Outcome.Success<List<Purchase>>).value
+        assertEquals(listOf(2, 1), stored.map { it.date.dayOfMonth })
+        assertEquals(listOf(MetalType.SILVER, MetalType.GOLD), stored.map { it.metal })
+    }
+
+    @Test
+    fun `getPurchases returns what is stored`() = runTest {
+        repository.addPurchase(purchase(day = 4))
+
+        val stored = (repository.getPurchases() as Outcome.Success<List<Purchase>>).value
+
+        assertEquals(listOf(LocalDate.of(2024, 3, 4)), stored.map { it.date })
+    }
+
+    @Test
+    fun `a batch that fails halfway stores nothing`() = runTest {
+        repository.addPurchase(purchase(day = 1))
+        val storedId = (repository.getPurchases() as Outcome.Success<List<Purchase>>).value.single().id
+        val batch = listOf(purchase(day = 2), purchase(day = 3).copy(id = storedId))
+
+        assertEquals(Outcome.Failure(DomainError.Storage), repository.addPurchases(batch))
+
+        val stored = (repository.getPurchases() as Outcome.Success<List<Purchase>>).value
+        assertEquals(listOf(1), stored.map { it.date.dayOfMonth })
     }
 }

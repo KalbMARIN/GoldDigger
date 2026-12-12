@@ -19,6 +19,12 @@ class PurchaseRepositoryImpl @Inject constructor(
     override fun observePurchases(): Flow<List<Purchase>> =
         dao.getAllPurchases().map { entities -> entities.map { it.toDomain() } }
 
+    override suspend fun getPurchases(): Outcome<List<Purchase>> =
+        outcomeOf({ DomainError.Storage }) { dao.getPurchasesOnce().map { it.toDomain() } }
+
+    override suspend fun addPurchases(purchases: List<Purchase>): Outcome<Unit> =
+        outcomeOf({ DomainError.Storage }) { dao.insertPurchases(purchases.map { it.toEntity() }) }
+
     override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> =
         outcomeOf({ DomainError.Storage }) { dao.insertPurchase(purchase.toEntity()) }
 

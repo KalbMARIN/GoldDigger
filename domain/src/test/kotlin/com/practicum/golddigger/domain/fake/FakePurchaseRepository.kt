@@ -28,6 +28,19 @@ class FakePurchaseRepository(
         emitAll(purchases)
     }
 
+    var readResult: Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun getPurchases(): Outcome<List<Purchase>> = when (val read = readResult) {
+        is Outcome.Success -> Outcome.Success(purchases.value)
+        is Outcome.Failure -> read
+    }
+
+    override suspend fun addPurchases(purchases: List<Purchase>): Outcome<Unit> {
+        added += purchases
+        if (result is Outcome.Success) this.purchases.value += purchases
+        return result
+    }
+
     override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> {
         added += purchase
         return result
