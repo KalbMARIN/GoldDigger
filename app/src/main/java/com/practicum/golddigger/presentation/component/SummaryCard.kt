@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +65,7 @@ private val TextStart = 124.dp
 private val ShadeStart = 88.dp
 private val ShadeWidth = 52.dp
 private val BarCorner = 15.dp
+private val MenuEndOverhang = 16.dp
 private const val LARGE_FONT_SCALE = 1.3f
 private const val SHIMMER_SWEEP_MILLIS = 3500
 private const val SHIMMER_PAUSE_MILLIS = 6000
@@ -186,7 +189,11 @@ private fun SummaryValues(
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The menu button reaches into the card's end padding so its icon lines up with the edge.
+            Row(
+                modifier = Modifier.offset(x = MenuEndOverhang),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Surface(color = colors.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
                     Text(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -195,7 +202,11 @@ private fun SummaryValues(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
-                BackupMenu(onExport = onExportBackup, onImport = onImportBackup)
+                BackupMenu(
+                    onExport = onExportBackup,
+                    onImport = onImportBackup,
+                    modifier = Modifier.withoutLayoutHeight(),
+                )
             }
         }
 
@@ -290,4 +301,13 @@ private fun SummaryStat(
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = valueStyle.fontSize),
         )
     }
+}
+
+/**
+ * Keeps the full 48 dp touch target but takes no height in the row, so the button does not push
+ * the rest of the card down; it stays centred on the row it sits in.
+ */
+private fun Modifier.withoutLayoutHeight() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    layout(placeable.width, 0) { placeable.place(0, -placeable.height / 2) }
 }
