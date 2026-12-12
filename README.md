@@ -24,6 +24,8 @@ moved against what you paid.
 - **Price chart.** NBRB price history for 1M, 6M, 1Y or all time, with each purchase plotted as a
   point and the average price drawn as a dashed line.
 - **Purchases.** Add a purchase with date, weight and price per gram; tap to edit, or swipe it away with undo.
+- **Backup and restore.** Export all purchases to a JSON file and import them back; purchases
+  already in the app are skipped, so importing the same file twice adds nothing.
 - **Local data.** Purchases and the buyback rate are stored on the device; only the NBRB rates
   come from the network.
 - **English and Russian** interface.
