@@ -5,6 +5,7 @@ import com.practicum.golddigger.domain.model.BackupLocation
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.repository.BackupRepository
 import com.practicum.golddigger.domain.repository.PurchaseRepository
+import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.result.map
 import javax.inject.Inject
@@ -29,9 +30,13 @@ class PrepareImportUseCaseImpl @Inject constructor(
     override suspend fun invoke(source: BackupLocation): Outcome<ImportPreview> =
         when (val backup = backups.read(source)) {
             is Outcome.Failure -> backup
-            is Outcome.Success -> purchases.getPurchases().map { stored ->
-                val incoming = backup.value.purchases
-                ImportPreview(incoming = incoming, newCount = newPurchases(stored, incoming).size)
+            is Outcome.Success -> if (backup.value.purchases.isEmpty()) {
+                Outcome.Failure(DomainError.EmptyBackup)
+            } else {
+                purchases.getPurchases().map { stored ->
+                    val incoming = backup.value.purchases
+                    ImportPreview(incoming = incoming, newCount = newPurchases(stored, incoming).size)
+                }
             }
         }
 }

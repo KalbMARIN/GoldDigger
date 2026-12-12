@@ -46,6 +46,13 @@ class ImportBackupUseCasesTest {
     }
 
     @Test
+    fun `a file without purchases is reported as empty`() = runTest {
+        backups.readResult = Outcome.Success(Backup(LocalDate.of(2026, 12, 1), emptyList()))
+
+        assertEquals(Outcome.Failure(DomainError.EmptyBackup), prepareImport(source))
+    }
+
+    @Test
     fun `a broken file fails the preview`() = runTest {
         backups.readResult = Outcome.Failure(DomainError.InvalidBackup)
 
