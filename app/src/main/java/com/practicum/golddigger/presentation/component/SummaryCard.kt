@@ -71,6 +71,8 @@ private const val SHIMMER_PAUSE_MILLIS = 6000
 fun SummaryCard(
     summary: GoldSummaryUi,
     selectedMetal: MetalType,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -105,6 +107,8 @@ fun SummaryCard(
             }
             SummaryValues(
                 summary = summary,
+                onExportBackup = onExportBackup,
+                onImportBackup = onImportBackup,
                 modifier = Modifier.padding(top = 12.dp, bottom = 16.dp, start = if (showBar) TextStart else 16.dp, end = 16.dp),
             )
         }
@@ -162,7 +166,12 @@ private fun MetalBar(metal: MetalType, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier) {
+private fun SummaryValues(
+    summary: GoldSummaryUi,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val formats = rememberNumberFormats()
     val colors = MaterialTheme.colorScheme
 
@@ -177,13 +186,16 @@ private fun SummaryValues(summary: GoldSummaryUi, modifier: Modifier = Modifier)
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
             )
-            Surface(color = colors.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    text = formats.weight(summary.totalWeight),
-                    color = colors.onSurface,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = colors.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        text = formats.weight(summary.totalWeight),
+                        color = colors.onSurface,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                BackupMenu(onExport = onExportBackup, onImport = onImportBackup)
             }
         }
 

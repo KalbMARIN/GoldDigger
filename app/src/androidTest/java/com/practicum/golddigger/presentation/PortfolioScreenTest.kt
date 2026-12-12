@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -57,6 +58,14 @@ class PortfolioScreenTest {
 
         composeRule.onNodeWithText(weight("2")).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(formats.money(BigDecimal("600"))).assertIsDisplayed()
+    }
+
+    @Test
+    fun backupMenuOffersExportAndImport() {
+        composeRule.onNodeWithContentDescription(string(R.string.backup_menu)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.backup_export)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.backup_import)).assertIsDisplayed()
     }
 
     @Test

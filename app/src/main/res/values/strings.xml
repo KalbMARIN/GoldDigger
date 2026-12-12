@@ -70,6 +70,11 @@
     <string name="chart_period_all_description">All time</string>
     <string name="chart_description">%1$s price, %2$s. Low %3$s, high %4$s, latest %5$s BYN per gram</string>
 
+    <string name="backup_menu">Backup</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_import_summary">Purchases in the file: %1$d. New: %2$d. New purchases will be added to the ones already in the app.</string>
+    <string name="backup_import_confirm">Add</string>
     <plurals name="backup_exported">
         <item quantity="one">Backup saved: %d purchase</item>
         <item quantity="other">Backup saved: %d purchases</item>

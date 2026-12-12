@@ -1,5 +1,7 @@
 package com.practicum.golddigger.presentation.screen
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.practicum.golddigger.R
 import com.practicum.golddigger.presentation.component.AddGoldSheet
 import com.practicum.golddigger.presentation.component.EmptyState
+import com.practicum.golddigger.presentation.component.ImportBackupDialog
 import com.practicum.golddigger.presentation.component.MetalSelector
 import com.practicum.golddigger.presentation.component.OverlappingCards
 import com.practicum.golddigger.presentation.component.PriceCard
@@ -42,6 +45,7 @@ import com.practicum.golddigger.presentation.component.PriceSheet
 import com.practicum.golddigger.presentation.component.PurchaseItem
 import com.practicum.golddigger.presentation.component.PurchasesHeader
 import com.practicum.golddigger.presentation.component.SummaryCard
+import com.practicum.golddigger.presentation.format.backupFileName
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
@@ -49,8 +53,13 @@ import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private val CardsOverlap = 28.dp
+private const val BACKUP_MIME_TYPE = "application/json"
+
+// File managers often report a .json file in Downloads as plain text or a generic binary.
+private val BACKUP_PICKER_TYPES = arrayOf(BACKUP_MIME_TYPE, "text/plain", "application/octet-stream")
 
 @Composable
 fun PortfolioRoute(viewModel: GoldViewModel) {
@@ -94,7 +103,20 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
         viewModel.onAction(action)
     }
 
-    PortfolioScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbarHostState)
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { uri ->
+        if (uri != null) viewModel.onAction(GoldAction.ExportBackup(uri.toString()))
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.onAction(GoldAction.ImportBackup(uri.toString()))
+    }
+
+    PortfolioScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        snackbarHostState = snackbarHostState,
+        onExportBackup = { exportLauncher.launch(backupFileName(LocalDate.now())) },
+        onImportBackup = { importLauncher.launch(BACKUP_PICKER_TYPES) },
+    )
 }
 
 private class SnackbarSlot {
@@ -106,6 +128,8 @@ fun PortfolioScreen(
     state: GoldDiggerState,
     onAction: (GoldAction) -> Unit,
     snackbarHostState: SnackbarHostState,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -144,6 +168,8 @@ fun PortfolioScreen(
                         SummaryCard(
                             summary = state.summary,
                             selectedMetal = state.selectedMetal,
+                            onExportBackup = onExportBackup,
+                            onImportBackup = onImportBackup,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     },
@@ -193,5 +219,12 @@ fun PortfolioScreen(
 
         AddGoldSheet(state = state.addSheet, onAction = onAction)
         PriceSheet(state = state, onAction = onAction)
+        state.importPrompt?.let { prompt ->
+            ImportBackupDialog(
+                prompt = prompt,
+                onConfirm = { onAction(GoldAction.ConfirmImport) },
+                onDismiss = { onAction(GoldAction.DismissImport) },
+            )
+        }
     }
 }
