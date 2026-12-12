@@ -25,4 +25,8 @@ sealed interface GoldAction {
     data class ChangeViewMode(val isGraphView: Boolean) : GoldAction
     data class SelectPeriod(val period: HistoryPeriod) : GoldAction
     data object RetryHistory : GoldAction
+    data class ExportBackup(val target: String) : GoldAction
+    data class ImportBackup(val source: String) : GoldAction
+    data object ConfirmImport : GoldAction
+    data object DismissImport : GoldAction
 }

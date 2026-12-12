@@ -3,6 +3,7 @@ package com.practicum.golddigger.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.practicum.golddigger.domain.dispatcher.DefaultDispatcher
+import com.practicum.golddigger.domain.model.BackupLocation
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
@@ -14,8 +15,12 @@ import com.practicum.golddigger.domain.result.onFailure
 import com.practicum.golddigger.domain.result.onSuccess
 import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.ExportBackupUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
+import com.practicum.golddigger.domain.usecase.ImportPreview
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
+import com.practicum.golddigger.domain.usecase.PrepareImportUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
@@ -30,6 +35,7 @@ import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
+import com.practicum.golddigger.presentation.model.ImportPrompt
 import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.rateInputText
 import com.practicum.golddigger.presentation.model.toUi
@@ -70,6 +76,9 @@ class GoldViewModel @Inject constructor(
     private val updatePurchase: UpdatePurchaseUseCase,
     private val restorePurchase: RestorePurchaseUseCase,
     private val saveBankRate: SaveBankRateUseCase,
+    private val exportBackup: ExportBackupUseCase,
+    private val prepareImport: PrepareImportUseCase,
+    private val importBackup: ImportBackupUseCase,
     private val clock: Clock,
     private val chartModelBuilder: ChartModelBuilder,
     @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
@@ -116,6 +125,7 @@ class GoldViewModel @Inject constructor(
                 isPriceLoading = flags.isPriceLoading,
                 isGraphView = flags.isGraphView,
                 pendingUndo = flags.pendingUndo,
+                importPrompt = flags.importPreview?.let { ImportPrompt(total = it.total, newCount = it.newCount) },
                 chartPeriod = period,
                 chart = chart,
             )
@@ -187,6 +197,11 @@ class GoldViewModel @Inject constructor(
             is GoldAction.ChangeViewMode -> flags.update { it.copy(isGraphView = action.isGraphView) }
             is GoldAction.SelectPeriod -> chartPeriod.value = action.period
             GoldAction.RetryHistory -> historyRetries.update { it + 1 }
+
+            is GoldAction.ExportBackup -> export(BackupLocation(action.target))
+            is GoldAction.ImportBackup -> previewImport(BackupLocation(action.source))
+            GoldAction.ConfirmImport -> confirmImport()
+            GoldAction.DismissImport -> flags.update { it.copy(importPreview = null) }
         }
     }
 
@@ -316,6 +331,38 @@ class GoldViewModel @Inject constructor(
         }
     }
 
+    private fun export(target: BackupLocation) {
+        viewModelScope.launch {
+            exportBackup(target)
+                .onSuccess { eventChannel.send(GoldEvent.BackupExported(it)) }
+                .onFailure { showError(it) }
+        }
+    }
+
+    private fun previewImport(source: BackupLocation) {
+        viewModelScope.launch {
+            prepareImport(source)
+                .onSuccess { preview ->
+                    if (preview.newCount == 0) {
+                        eventChannel.send(GoldEvent.NothingToImport(preview.total))
+                    } else {
+                        flags.update { it.copy(importPreview = preview) }
+                    }
+                }
+                .onFailure { showError(it) }
+        }
+    }
+
+    private fun confirmImport() {
+        val preview = flags.value.importPreview ?: return
+        flags.update { it.copy(importPreview = null) }
+        viewModelScope.launch {
+            importBackup(preview)
+                .onSuccess { eventChannel.send(GoldEvent.BackupImported(it)) }
+                .onFailure { showError(it) }
+        }
+    }
+
     private suspend fun showError(error: DomainError) {
         currentCoroutineContext().ensureActive()
         eventChannel.send(GoldEvent.ShowError(error))
@@ -333,6 +380,7 @@ class GoldViewModel @Inject constructor(
         val isPriceLoading: Boolean = false,
         val isGraphView: Boolean = false,
         val pendingUndo: Purchase? = null,
+        val importPreview: ImportPreview? = null,
     )
 
     private sealed interface HistoryRequest {

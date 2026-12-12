@@ -69,4 +69,23 @@
     <string name="chart_period_year_description">1 год</string>
     <string name="chart_period_all_description">Всё время</string>
     <string name="chart_description">%1$s, график цены, %2$s. Минимум %3$s, максимум %4$s, последняя %5$s BYN за грамм</string>
+
+    <plurals name="backup_exported">
+        <item quantity="one">Копия сохранена: %d покупка</item>
+        <item quantity="few">Копия сохранена: %d покупки</item>
+        <item quantity="many">Копия сохранена: %d покупок</item>
+        <item quantity="other">Копия сохранена: %d покупки</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">Добавлена %d покупка</item>
+        <item quantity="few">Добавлено %d покупки</item>
+        <item quantity="many">Добавлено %d покупок</item>
+        <item quantity="other">Добавлено %d покупки</item>
+    </plurals>
+    <plurals name="backup_nothing_new">
+        <item quantity="one">%d покупка из файла уже есть в приложении</item>
+        <item quantity="few">Все %d покупки из файла уже есть в приложении</item>
+        <item quantity="many">Все %d покупок из файла уже есть в приложении</item>
+        <item quantity="other">Все %d покупки из файла уже есть в приложении</item>
+    </plurals>
 </resources>

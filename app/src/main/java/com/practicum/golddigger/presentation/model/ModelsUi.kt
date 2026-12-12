@@ -61,4 +61,11 @@ data class GoldDiggerState(
     val chartPeriod: HistoryPeriod = HistoryPeriod.ALL,
     val chart: ChartUiState = ChartUiState.Loading,
     val pendingUndo: Purchase? = null,
+    val importPrompt: ImportPrompt? = null,
+)
+
+/** Confirmation shown before an import: purchases in the file and how many of them are new. */
+data class ImportPrompt(
+    val total: Int,
+    val newCount: Int,
 )

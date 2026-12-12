@@ -58,19 +58,22 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val errorSnackbar = remember { SnackbarSlot() }
+    val messageSnackbar = remember { SnackbarSlot() }
 
     LaunchedEffect(viewModel, lifecycleOwner, resources) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { event ->
-                when (event) {
-                    is GoldEvent.ShowError -> {
-                        errorSnackbar.job?.cancel()
-                        errorSnackbar.job = launch {
-                            snackbarHostState.showSnackbar(resources.getString(event.error.messageRes()))
-                        }
-                    }
+                val message = when (event) {
+                    is GoldEvent.ShowError -> resources.getString(event.error.messageRes())
+                    is GoldEvent.BackupExported ->
+                        resources.getQuantityString(R.plurals.backup_exported, event.count, event.count)
+                    is GoldEvent.BackupImported ->
+                        resources.getQuantityString(R.plurals.backup_imported, event.count, event.count)
+                    is GoldEvent.NothingToImport ->
+                        resources.getQuantityString(R.plurals.backup_nothing_new, event.total, event.total)
                 }
+                messageSnackbar.job?.cancel()
+                messageSnackbar.job = launch { snackbarHostState.showSnackbar(message) }
             }
         }
     }
@@ -78,7 +81,7 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
     val pendingUndo = state.pendingUndo
     LaunchedEffect(pendingUndo, resources) {
         if (pendingUndo == null) return@LaunchedEffect
-        errorSnackbar.job?.cancel()
+        messageSnackbar.job?.cancel()
         val result = snackbarHostState.showSnackbar(
             message = resources.getString(R.string.purchase_deleted),
             actionLabel = resources.getString(R.string.undo),

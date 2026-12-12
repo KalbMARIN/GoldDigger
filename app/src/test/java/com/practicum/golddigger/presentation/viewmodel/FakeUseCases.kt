@@ -1,5 +1,6 @@
 package com.practicum.golddigger.presentation.viewmodel
 
+import com.practicum.golddigger.domain.model.BackupLocation
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
@@ -13,8 +14,12 @@ import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
+import com.practicum.golddigger.domain.usecase.ExportBackupUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
+import com.practicum.golddigger.domain.usecase.ImportPreview
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
+import com.practicum.golddigger.domain.usecase.PrepareImportUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
 import com.practicum.golddigger.domain.usecase.RestorePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.SaveBankRateUseCase
@@ -271,6 +276,39 @@ class FakeSaveBankRate(private val source: FakePortfolioSource) : SaveBankRateUs
     }
 }
 
+class FakeExportBackup : ExportBackupUseCase {
+
+    val targets = mutableListOf<BackupLocation>()
+    var result: Outcome<Int> = Outcome.Success(0)
+
+    override suspend fun invoke(target: BackupLocation): Outcome<Int> {
+        targets += target
+        return result
+    }
+}
+
+class FakePrepareImport : PrepareImportUseCase {
+
+    val sources = mutableListOf<BackupLocation>()
+    var result: Outcome<ImportPreview> = Outcome.Success(ImportPreview(emptyList(), newCount = 0))
+
+    override suspend fun invoke(source: BackupLocation): Outcome<ImportPreview> {
+        sources += source
+        return result
+    }
+}
+
+class FakeImportBackup : ImportBackupUseCase {
+
+    val previews = mutableListOf<ImportPreview>()
+    var result: Outcome<Int>? = null
+
+    override suspend fun invoke(preview: ImportPreview): Outcome<Int> {
+        previews += preview
+        return result ?: Outcome.Success(preview.newCount)
+    }
+}
+
 class MutableClock(var instant: Instant, private val zone: ZoneId = ZoneOffset.UTC) : Clock() {
 
     override fun getZone(): ZoneId = zone
@@ -295,6 +333,9 @@ class FakeUseCases(
     val updatePurchase = FakeUpdatePurchase(source)
     val restorePurchase = FakeRestorePurchase(source)
     val saveBankRate = FakeSaveBankRate(source)
+    val exportBackup = FakeExportBackup()
+    val prepareImport = FakePrepareImport()
+    val importBackup = FakeImportBackup()
 
     fun createViewModel() = GoldViewModel(
         observePortfolio = observePortfolio,
@@ -305,6 +346,9 @@ class FakeUseCases(
         updatePurchase = updatePurchase,
         restorePurchase = restorePurchase,
         saveBankRate = saveBankRate,
+        exportBackup = exportBackup,
+        prepareImport = prepareImport,
+        importBackup = importBackup,
         clock = clock,
         chartModelBuilder = ChartModelBuilder(),
         chartDispatcher = chartDispatcher,
