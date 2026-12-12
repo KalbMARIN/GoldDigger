@@ -47,6 +47,9 @@
     <string name="error_storage">Could not save data on the device</string>
     <string name="error_invalid_input">Check the entered values</string>
     <string name="error_unknown">Something went wrong</string>
+    <string name="error_invalid_backup">This file is not a GoldDigger backup</string>
+    <string name="error_empty_backup">The file is empty</string>
+    <string name="error_unsupported_backup_version">This backup was made by a newer version of the app</string>
 
     <string name="chart_period_month">1M</string>
     <string name="chart_period_half_year">6M</string>

@@ -7,4 +7,7 @@ sealed interface DomainError {
     data object Storage : DomainError
     data object InvalidInput : DomainError
     data object Unknown : DomainError
+    data object InvalidBackup : DomainError
+    data object EmptyBackup : DomainError
+    data object UnsupportedBackupVersion : DomainError
 }

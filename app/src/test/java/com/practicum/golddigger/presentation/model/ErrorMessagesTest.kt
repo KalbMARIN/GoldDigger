@@ -16,6 +16,9 @@ class ErrorMessagesTest {
             DomainError.Storage to R.string.error_storage,
             DomainError.InvalidInput to R.string.error_invalid_input,
             DomainError.Unknown to R.string.error_unknown,
+            DomainError.InvalidBackup to R.string.error_invalid_backup,
+            DomainError.EmptyBackup to R.string.error_empty_backup,
+            DomainError.UnsupportedBackupVersion to R.string.error_unsupported_backup_version,
         )
 
         messages.forEach { (error, message) -> assertEquals(message, error.messageRes()) }
