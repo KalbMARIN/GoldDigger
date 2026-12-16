@@ -3,11 +3,14 @@ package com.practicum.golddigger.presentation.viewmodel
 import app.cash.turbine.test
 import com.practicum.golddigger.MainDispatcherRule
 import com.practicum.golddigger.domain.model.BackupLocation
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
+import com.practicum.golddigger.domain.usecase.BalanceImport
 import com.practicum.golddigger.domain.usecase.ImportPreview
+import com.practicum.golddigger.domain.usecase.ImportResult
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.ImportPrompt
@@ -83,7 +86,7 @@ class GoldViewModelBackupTest {
         viewModel.events.test {
             viewModel.onAction(GoldAction.ConfirmImport)
 
-            assertEquals(GoldEvent.BackupImported(2), awaitItem())
+            assertEquals(GoldEvent.BackupImported(2, BalanceImport.NOT_IN_FILE), awaitItem())
         }
         assertNull(viewModel.state.value.importPrompt)
         assertEquals(listOf(preview), fakes.importBackup.previews)
@@ -152,6 +155,64 @@ class GoldViewModelBackupTest {
             viewModel.onAction(GoldAction.ConfirmImport)
 
             assertEquals(GoldEvent.ShowError(DomainError.Storage), awaitItem())
+        }
+    }
+
+    private val balances = mapOf(CurrencyCode.USD to BigDecimal("500"), CurrencyCode.EUR to BigDecimal("120.5"))
+
+    @Test
+    fun `the confirmation shows the balances of the file`() = runTest {
+        val fakes = FakeUseCases().apply { prepareImport.result = Outcome.Success(preview.copy(currencyBalances = balances)) }
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(GoldAction.ImportBackup(file))
+
+        assertEquals(ImportPrompt(total = 3, newCount = 2, balances = balances), viewModel.state.value.importPrompt)
+    }
+
+    @Test
+    fun `a file with balances but no new purchases still asks`() = runTest {
+        val onlyBalances = preview.copy(newCount = 0, currencyBalances = balances)
+        val fakes = FakeUseCases().apply { prepareImport.result = Outcome.Success(onlyBalances) }
+        val viewModel = fakes.createViewModel()
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.ImportBackup(file))
+
+            expectNoEvents()
+        }
+        assertEquals(ImportPrompt(total = 3, newCount = 0, balances = balances), viewModel.state.value.importPrompt)
+    }
+
+    @Test
+    fun `restored balances are reported`() = runTest {
+        val fakes = FakeUseCases().apply {
+            prepareImport.result = Outcome.Success(preview.copy(newCount = 0, currencyBalances = balances))
+            importBackup.result = Outcome.Success(ImportResult(0, BalanceImport.RESTORED))
+        }
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ImportBackup(file))
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.ConfirmImport)
+
+            assertEquals(GoldEvent.BackupImported(0, BalanceImport.RESTORED), awaitItem())
+        }
+    }
+
+    @Test
+    fun `balances that could not be saved are reported with the added purchases`() = runTest {
+        val fakes = FakeUseCases().apply {
+            prepareImport.result = Outcome.Success(preview.copy(currencyBalances = balances))
+            importBackup.result = Outcome.Success(ImportResult(2, BalanceImport.FAILED))
+        }
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ImportBackup(file))
+
+        viewModel.events.test {
+            viewModel.onAction(GoldAction.ConfirmImport)
+
+            assertEquals(GoldEvent.BackupImported(2, BalanceImport.FAILED), awaitItem())
         }
     }
 }

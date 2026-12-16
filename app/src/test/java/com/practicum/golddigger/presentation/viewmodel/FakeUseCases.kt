@@ -13,11 +13,13 @@ import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.usecase.AddPurchaseUseCase
+import com.practicum.golddigger.domain.usecase.BalanceImport
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.ExportBackupUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
 import com.practicum.golddigger.domain.usecase.ImportPreview
+import com.practicum.golddigger.domain.usecase.ImportResult
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.PrepareImportUseCase
 import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
@@ -301,11 +303,12 @@ class FakePrepareImport : PrepareImportUseCase {
 class FakeImportBackup : ImportBackupUseCase {
 
     val previews = mutableListOf<ImportPreview>()
-    var result: Outcome<Int>? = null
+    var result: Outcome<ImportResult>? = null
 
-    override suspend fun invoke(preview: ImportPreview): Outcome<Int> {
+    override suspend fun invoke(preview: ImportPreview): Outcome<ImportResult> {
         previews += preview
-        return result ?: Outcome.Success(preview.newCount)
+        val balances = if (preview.currencyBalances.isEmpty()) BalanceImport.NOT_IN_FILE else BalanceImport.RESTORED
+        return result ?: Outcome.Success(ImportResult(preview.newCount, balances))
     }
 }
 

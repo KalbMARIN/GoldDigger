@@ -1,6 +1,7 @@
 package com.practicum.golddigger.presentation.model
 
 import androidx.compose.runtime.Immutable
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
@@ -64,8 +65,12 @@ data class GoldDiggerState(
     val importPrompt: ImportPrompt? = null,
 )
 
-/** Confirmation shown before an import: purchases in the file and how many of them are new. */
+/**
+ * Confirmation shown before an import: purchases in the file, how many of them are new, and the
+ * currency balances that will replace the current ones.
+ */
 data class ImportPrompt(
     val total: Int,
     val newCount: Int,
+    val balances: Map<CurrencyCode, BigDecimal> = emptyMap(),
 )

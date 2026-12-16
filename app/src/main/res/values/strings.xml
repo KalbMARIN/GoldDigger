@@ -76,6 +76,13 @@
     <string name="backup_import">Import backup</string>
     <string name="backup_import_summary">Purchases in the file: %1$d. New: %2$d. New purchases will be added to the ones already in the app.</string>
     <string name="backup_import_confirm">Add</string>
+    <string name="backup_import_no_new_purchases">Purchases in the file: %1$d. All of them are already in the app.</string>
+    <string name="backup_import_no_purchases">The file has no purchases.</string>
+    <string name="backup_import_balances">Currency balances will be replaced with: %1$s.</string>
+    <string name="backup_import_confirm_balances">Replace</string>
+    <string name="backup_balances_restored">Currency balances restored</string>
+    <string name="backup_balances_failed">Currency balances could not be saved</string>
+    <string name="backup_import_two_parts">%1$s. %2$s</string>
     <plurals name="backup_exported">
         <item quantity="one">Backup saved: %d purchase</item>
         <item quantity="other">Backup saved: %d purchases</item>

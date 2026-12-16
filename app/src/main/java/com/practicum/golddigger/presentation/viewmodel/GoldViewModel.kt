@@ -125,7 +125,9 @@ class GoldViewModel @Inject constructor(
                 isPriceLoading = flags.isPriceLoading,
                 isGraphView = flags.isGraphView,
                 pendingUndo = flags.pendingUndo,
-                importPrompt = flags.importPreview?.let { ImportPrompt(total = it.total, newCount = it.newCount) },
+                importPrompt = flags.importPreview?.let {
+                    ImportPrompt(total = it.total, newCount = it.newCount, balances = it.currencyBalances)
+                },
                 chartPeriod = period,
                 chart = chart,
             )
@@ -343,7 +345,7 @@ class GoldViewModel @Inject constructor(
         viewModelScope.launch {
             prepareImport(source)
                 .onSuccess { preview ->
-                    if (preview.newCount == 0) {
+                    if (preview.newCount == 0 && preview.currencyBalances.isEmpty()) {
                         eventChannel.send(GoldEvent.NothingToImport(preview.total))
                     } else {
                         flags.update { it.copy(importPreview = preview) }
@@ -358,7 +360,7 @@ class GoldViewModel @Inject constructor(
         flags.update { it.copy(importPreview = null) }
         viewModelScope.launch {
             importBackup(preview)
-                .onSuccess { eventChannel.send(GoldEvent.BackupImported(it)) }
+                .onSuccess { eventChannel.send(GoldEvent.BackupImported(it.addedPurchases, it.balances)) }
                 .onFailure { showError(it) }
         }
     }

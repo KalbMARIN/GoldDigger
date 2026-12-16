@@ -1,5 +1,6 @@
 package com.practicum.golddigger.presentation.screen
 
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.usecase.BalanceImport
 import com.practicum.golddigger.presentation.component.AddGoldSheet
 import com.practicum.golddigger.presentation.component.EmptyState
 import com.practicum.golddigger.presentation.component.ImportBackupDialog
@@ -76,8 +78,7 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
                     is GoldEvent.ShowError -> resources.getString(event.error.messageRes())
                     is GoldEvent.BackupExported ->
                         resources.getQuantityString(R.plurals.backup_exported, event.count, event.count)
-                    is GoldEvent.BackupImported ->
-                        resources.getQuantityString(R.plurals.backup_imported, event.count, event.count)
+                    is GoldEvent.BackupImported -> importMessage(resources, event)
                     is GoldEvent.NothingToImport ->
                         resources.getQuantityString(R.plurals.backup_nothing_new, event.total, event.total)
                 }
@@ -121,6 +122,16 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
 
 private class SnackbarSlot {
     var job: Job? = null
+}
+
+private fun importMessage(resources: Resources, event: GoldEvent.BackupImported): String {
+    val purchases = resources.getQuantityString(R.plurals.backup_imported, event.count, event.count)
+    val balances = when (event.balances) {
+        BalanceImport.NOT_IN_FILE -> return purchases
+        BalanceImport.RESTORED -> resources.getString(R.string.backup_balances_restored)
+        BalanceImport.FAILED -> resources.getString(R.string.backup_balances_failed)
+    }
+    return if (event.count == 0) balances else resources.getString(R.string.backup_import_two_parts, purchases, balances)
 }
 
 @Composable

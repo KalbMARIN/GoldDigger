@@ -76,6 +76,13 @@
     <string name="backup_import">Импорт копии</string>
     <string name="backup_import_summary">Покупок в файле: %1$d. Новых: %2$d. Новые покупки добавятся к уже имеющимся.</string>
     <string name="backup_import_confirm">Добавить</string>
+    <string name="backup_import_no_new_purchases">Покупок в файле: %1$d. Все они уже есть в приложении.</string>
+    <string name="backup_import_no_purchases">В файле нет покупок.</string>
+    <string name="backup_import_balances">Остатки валют будут заменены на: %1$s.</string>
+    <string name="backup_import_confirm_balances">Заменить</string>
+    <string name="backup_balances_restored">Остатки валют восстановлены</string>
+    <string name="backup_balances_failed">Остатки валют сохранить не удалось</string>
+    <string name="backup_import_two_parts">%1$s. %2$s</string>
     <plurals name="backup_exported">
         <item quantity="one">Копия сохранена: %d покупка</item>
         <item quantity="few">Копия сохранена: %d покупки</item>
