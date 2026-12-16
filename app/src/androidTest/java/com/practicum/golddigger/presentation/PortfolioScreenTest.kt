@@ -47,6 +47,7 @@ class PortfolioScreenTest {
     @Before
     fun setUp() {
         hiltRule.inject()
+        composeRule.onNodeWithText(string(R.string.metal_gold)).performClick()
     }
 
     @Test

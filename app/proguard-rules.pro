@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Type-safe navigation looks up enum route arguments with Class.forName() on their serial
+# name, which is the original class name. Without these rules the release build renames the
+# classes and crashes when the NavHost is created. Only the names are kept; R8 may still
+# shrink and optimize the rest.
+-keepnames class com.practicum.golddigger.domain.model.MetalType
+-keepnames class com.practicum.golddigger.domain.model.CurrencyCode

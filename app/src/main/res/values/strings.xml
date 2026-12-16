@@ -95,4 +95,5 @@
         <item quantity="one">%d purchase from the file is already in the app</item>
         <item quantity="other">All %d purchases from the file are already in the app</item>
     </plurals>
+    <string name="dashboard_metals">Metals</string>
 </resources>

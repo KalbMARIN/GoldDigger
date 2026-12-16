@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The route enums live in :domain, a plain Kotlin module without androidx.annotation;
+         proguard-rules.pro keeps their class names instead of @Keep. -->
+    <issue id="MissingKeepAnnotation" severity="ignore" />
+</lint>
