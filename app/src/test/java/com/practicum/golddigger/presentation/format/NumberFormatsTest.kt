@@ -60,4 +60,18 @@ class NumberFormatsTest {
         assertEquals("+25,0%", ru.signedPercent(BigDecimal("25")))
         assertEquals("-3.3%", en.signedPercent(BigDecimal("-3.333")))
     }
+
+    @Test
+    fun `currency rate has four decimals`() {
+        assertEquals("3.0385", en.rate(BigDecimal("3.0385")))
+        assertEquals("3,5000", ru.rate(BigDecimal("3.5")))
+        assertEquals("3.0386", en.rate(BigDecimal("3.03855")))
+    }
+
+    @Test
+    fun `percent has one decimal and no sign`() {
+        assertEquals("1.2%", en.percent(BigDecimal("1.2345")))
+        assertEquals("1,2%", ru.percent(BigDecimal("1.2345")))
+        assertEquals("0.0%", en.percent(BigDecimal("0.04")))
+    }
 }
