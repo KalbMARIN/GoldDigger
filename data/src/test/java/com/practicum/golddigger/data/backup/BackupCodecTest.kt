@@ -3,6 +3,7 @@ package com.practicum.golddigger.data.backup
 import com.practicum.golddigger.data.mapper.toDomain
 import com.practicum.golddigger.data.mapper.toEntity
 import com.practicum.golddigger.domain.model.Backup
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
@@ -47,7 +48,7 @@ class BackupCodecTest {
     fun `encoded text has the version and numbers as strings`() {
         val text = BackupCodec.encode(backup)
 
-        assertTrue(text, text.contains("\"formatVersion\": 1"))
+        assertTrue(text, text.contains("\"formatVersion\": 2"))
         assertTrue(text, text.contains("\"exportedAt\": \"2026-12-12\""))
         assertTrue(text, text.contains("\"weightGrams\": \"10.5\""))
         assertTrue(text, text.contains("\"pricePerGram\": \"245.55\""))
@@ -77,7 +78,7 @@ class BackupCodecTest {
 
     @Test
     fun `a newer format version is reported as unsupported`() {
-        val text = """{"formatVersion": 2, "exportedAt": "2027-01-01", "purchases": []}"""
+        val text = """{"formatVersion": 3, "exportedAt": "2027-01-01", "purchases": []}"""
 
         assertEquals(Outcome.Failure(DomainError.UnsupportedBackupVersion), BackupCodec.decode(text))
     }
@@ -114,6 +115,72 @@ class BackupCodecTest {
 
         bad.forEach { json ->
             assertEquals(json, Outcome.Failure(DomainError.InvalidBackup), BackupCodec.decode(withPurchase(json)))
+        }
+    }
+
+    private val balances = mapOf(CurrencyCode.USD to BigDecimal("500"), CurrencyCode.EUR to BigDecimal("0.123456789012345678901"))
+
+    private fun v2(balances: String, purchases: String = "") =
+        """{"formatVersion": 2, "exportedAt": "2026-12-16", "purchases": [$purchases], "currencyBalances": [$balances]}"""
+
+    @Test
+    fun `currency balances survive a round trip digit for digit`() {
+        val withBalances = backup.copy(currencyBalances = balances)
+
+        assertEquals(withBalances, decodeSuccess(BackupCodec.encode(withBalances)))
+    }
+
+    @Test
+    fun `balances are written as currency and amount strings`() {
+        val text = BackupCodec.encode(backup.copy(currencyBalances = mapOf(CurrencyCode.USD to BigDecimal("1E+3"))))
+
+        assertTrue(text, text.contains("\"currency\": \"USD\""))
+        assertTrue(text, text.contains("\"amount\": \"1000\""))
+    }
+
+    @Test
+    fun `a backup without balances writes an empty list`() {
+        assertTrue(BackupCodec.encode(backup).contains("\"currencyBalances\": ["))
+    }
+
+    @Test
+    fun `a version 1 file has no balances`() {
+        val text = """{"formatVersion": 1, "exportedAt": "2026-12-12",
+            "purchases": [{"metal": "GOLD", "weightGrams": "2", "pricePerGram": "300", "date": "2026-01-05"}]}"""
+
+        val decoded = decodeSuccess(text)
+
+        assertEquals(1, decoded.purchases.size)
+        assertEquals(emptyMap<CurrencyCode, BigDecimal>(), decoded.currencyBalances)
+    }
+
+    @Test
+    fun `a version 2 file with only balances decodes`() {
+        val decoded = decodeSuccess(v2("""{"currency": "USD", "amount": "500"}"""))
+
+        assertEquals(emptyList<Purchase>(), decoded.purchases)
+        assertEquals(mapOf(CurrencyCode.USD to BigDecimal("500")), decoded.currencyBalances)
+    }
+
+    @Test
+    fun `a zero balance is the same as no balance`() {
+        val decoded = decodeSuccess(v2("""{"currency": "USD", "amount": "0"}, {"currency": "EUR", "amount": "10"}"""))
+
+        assertEquals(mapOf(CurrencyCode.EUR to BigDecimal("10")), decoded.currencyBalances)
+    }
+
+    @Test
+    fun `a balance with bad values makes the whole file invalid`() {
+        val bad = listOf(
+            """{"currency": "GBP", "amount": "1"}""",
+            """{"currency": "USD", "amount": "-1"}""",
+            """{"currency": "USD", "amount": "abc"}""",
+            """{"currency": "USD"}""",
+            """{"currency": "USD", "amount": "1"}, {"currency": "USD", "amount": "2"}""",
+        )
+
+        bad.forEach { json ->
+            assertEquals(json, Outcome.Failure(DomainError.InvalidBackup), BackupCodec.decode(v2(json)))
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.practicum.golddigger.data.backup
 
 import com.practicum.golddigger.domain.model.Backup
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
@@ -16,7 +17,7 @@ import java.time.format.DateTimeParseException
 
 object BackupCodec {
 
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -30,6 +31,9 @@ object BackupCodec {
             formatVersion = FORMAT_VERSION,
             exportedAt = backup.exportedAt.toString(),
             purchases = backup.purchases.map { it.toJson() },
+            currencyBalances = backup.currencyBalances.map { (currency, amount) ->
+                CurrencyBalanceJson(currency = currency.name, amount = amount.toPlainString())
+            },
         ),
     )
 
@@ -54,6 +58,7 @@ object BackupCodec {
         Backup(
             exportedAt = LocalDate.parse(dto.exportedAt),
             purchases = dto.purchases.map { it.toDomain() ?: return null },
+            currencyBalances = dto.currencyBalances.toDomain() ?: return null,
         )
     } catch (_: SerializationException) {
         null
@@ -76,6 +81,19 @@ object BackupCodec {
         val weight = weightGrams.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return null
         val price = pricePerGram.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return null
         return Purchase(metal = metal, weightGrams = weight, pricePerGram = price, date = LocalDate.parse(date), note = note)
+    }
+
+    /** Null when an entry is broken or a currency repeats; a zero amount means no balance. */
+    private fun List<CurrencyBalanceJson>.toDomain(): Map<CurrencyCode, BigDecimal>? {
+        val balances = mutableMapOf<CurrencyCode, BigDecimal>()
+        val seen = mutableSetOf<CurrencyCode>()
+        forEach { entry ->
+            val currency = CurrencyCode.entries.firstOrNull { it.name == entry.currency } ?: return null
+            val amount = entry.amount.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 } ?: return null
+            if (!seen.add(currency)) return null
+            if (amount.signum() > 0) balances[currency] = amount
+        }
+        return balances
     }
 
     private fun String.toBigDecimalOrNull(): BigDecimal? = try {
