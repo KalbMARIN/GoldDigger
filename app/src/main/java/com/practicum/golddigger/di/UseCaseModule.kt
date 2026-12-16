@@ -10,6 +10,8 @@ import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
 import com.practicum.golddigger.domain.usecase.ImportBackupUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCase
+import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCase
 import com.practicum.golddigger.domain.usecase.ObservePortfolioUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
@@ -68,4 +70,7 @@ abstract class UseCaseModule {
 
     @Binds
     abstract fun bindImportBackup(impl: ImportBackupUseCaseImpl): ImportBackupUseCase
+
+    @Binds
+    abstract fun bindObserveHoldings(impl: ObserveHoldingsUseCaseImpl): ObserveHoldingsUseCase
 }
