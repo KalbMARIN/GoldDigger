@@ -6,6 +6,10 @@ import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCase
 import com.practicum.golddigger.domain.usecase.DeletePurchaseUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ExportBackupUseCase
 import com.practicum.golddigger.domain.usecase.ExportBackupUseCaseImpl
+import com.practicum.golddigger.domain.usecase.GetCurrencyHistoryUseCase
+import com.practicum.golddigger.domain.usecase.GetCurrencyHistoryUseCaseImpl
+import com.practicum.golddigger.domain.usecase.GetCurrencyRateUseCase
+import com.practicum.golddigger.domain.usecase.GetCurrencyRateUseCaseImpl
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
 import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ImportBackupUseCase
@@ -73,4 +77,10 @@ abstract class UseCaseModule {
 
     @Binds
     abstract fun bindObserveHoldings(impl: ObserveHoldingsUseCaseImpl): ObserveHoldingsUseCase
+
+    @Binds
+    abstract fun bindGetCurrencyRate(impl: GetCurrencyRateUseCaseImpl): GetCurrencyRateUseCase
+
+    @Binds
+    abstract fun bindGetCurrencyHistory(impl: GetCurrencyHistoryUseCaseImpl): GetCurrencyHistoryUseCase
 }

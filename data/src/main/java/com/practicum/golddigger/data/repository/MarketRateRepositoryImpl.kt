@@ -1,6 +1,7 @@
 package com.practicum.golddigger.data.repository
 
 import com.practicum.golddigger.data.error.outcomeOf
+import com.practicum.golddigger.data.error.remoteErrorOf
 import com.practicum.golddigger.data.mapper.nbrbId
 import com.practicum.golddigger.data.mapper.toApiString
 import com.practicum.golddigger.data.mapper.toPricePoints
@@ -15,9 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
-import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 import javax.inject.Inject
@@ -56,13 +54,7 @@ class MarketRateRepositoryImpl @Inject constructor(
         from: LocalDate,
         to: LocalDate,
     ): Outcome<List<PricePoint>> =
-        outcomeOf(::errorOf) {
+        outcomeOf(::remoteErrorOf) {
             api.getPrices(metal.nbrbId, from.toApiString(), to.toApiString()).toPricePoints(metal)
         }
-
-    private fun errorOf(e: Exception): DomainError = when (e) {
-        is SerializationException, is HttpException -> DomainError.Server
-        is IOException -> DomainError.Network
-        else -> DomainError.Unknown
-    }
 }
