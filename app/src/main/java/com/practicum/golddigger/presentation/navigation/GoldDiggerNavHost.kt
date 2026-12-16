@@ -8,6 +8,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.practicum.golddigger.presentation.screen.CurrencyRoute
 import com.practicum.golddigger.presentation.screen.DashboardScreen
 import com.practicum.golddigger.presentation.screen.PortfolioRoute
 
@@ -18,10 +19,17 @@ fun GoldDiggerNavHost() {
         composable<Dashboard> { entry ->
             DashboardScreen(
                 onOpenMetal = { metal -> entry.ifResumed { navController.navigate(Metals(metal)) } },
+                onOpenCurrency = { currency -> entry.ifResumed { navController.navigate(Currency(currency)) } },
             )
         }
         composable<Metals> {
             PortfolioRoute(
+                viewModel = hiltViewModel(),
+                onBack = dropUnlessResumed { navController.popBackStack() },
+            )
+        }
+        composable<Currency> {
+            CurrencyRoute(
                 viewModel = hiltViewModel(),
                 onBack = dropUnlessResumed { navController.popBackStack() },
             )

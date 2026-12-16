@@ -97,4 +97,20 @@
     </plurals>
     <string name="metals_title">Metals</string>
     <string name="navigate_back">Back</string>
+    <string name="currencies_title">Currencies</string>
+    <string name="currency_usd">US dollar</string>
+    <string name="currency_eur">Euro</string>
+    <string name="currency_balance_label">You have</string>
+    <string name="currency_balance_add">Add amount</string>
+    <string name="currency_balance_edit">Edit amount</string>
+    <string name="currency_worth_label">Worth at the NBRB rate</string>
+    <string name="currency_rate_label">NBRB rate on %1$s</string>
+    <string name="currency_rate_label_plain">NBRB rate</string>
+    <string name="currency_deviation_above">%1$s above the average for the period</string>
+    <string name="currency_deviation_below">%1$s below the average for the period</string>
+    <string name="currency_deviation_equal">Equal to the average for the period</string>
+    <string name="currency_balance_sheet_title">Amount of %1$s</string>
+    <string name="currency_balance_sheet_label">Amount, %1$s</string>
+    <string name="currency_balance_sheet_hint">Leave empty to remove the amount</string>
+    <string name="chart_currency_description">%1$s rate, %2$s. Low %3$s, high %4$s, latest %5$s BYN</string>
 </resources>

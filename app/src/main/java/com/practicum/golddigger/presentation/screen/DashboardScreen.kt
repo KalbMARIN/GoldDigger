@@ -26,13 +26,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 
 /** Temporary start screen: one row per asset, each opening its own screen. */
 @Composable
-fun DashboardScreen(onOpenMetal: (MetalType) -> Unit) {
+fun DashboardScreen(
+    onOpenMetal: (MetalType) -> Unit,
+    onOpenCurrency: (CurrencyCode) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -45,6 +49,10 @@ fun DashboardScreen(onOpenMetal: (MetalType) -> Unit) {
         SectionTitle(R.string.metals_title)
         MetalType.entries.forEach { metal ->
             AssetRow(label = stringResource(metal.labelRes()), onClick = { onOpenMetal(metal) })
+        }
+        SectionTitle(R.string.currencies_title)
+        CurrencyCode.entries.forEach { currency ->
+            AssetRow(label = stringResource(currency.labelRes()), onClick = { onOpenCurrency(currency) })
         }
     }
 }

@@ -103,4 +103,20 @@
     </plurals>
     <string name="metals_title">Металлы</string>
     <string name="navigate_back">Назад</string>
+    <string name="currencies_title">Валюты</string>
+    <string name="currency_usd">Доллар США</string>
+    <string name="currency_eur">Евро</string>
+    <string name="currency_balance_label">У вас</string>
+    <string name="currency_balance_add">Добавить сумму</string>
+    <string name="currency_balance_edit">Изменить сумму</string>
+    <string name="currency_worth_label">Стоимость по курсу НБРБ</string>
+    <string name="currency_rate_label">Курс НБРБ на %1$s</string>
+    <string name="currency_rate_label_plain">Курс НБРБ</string>
+    <string name="currency_deviation_above">На %1$s выше среднего за период</string>
+    <string name="currency_deviation_below">На %1$s ниже среднего за период</string>
+    <string name="currency_deviation_equal">Равен среднему за период</string>
+    <string name="currency_balance_sheet_title">Сумма в %1$s</string>
+    <string name="currency_balance_sheet_label">Сумма, %1$s</string>
+    <string name="currency_balance_sheet_hint">Оставьте пустым, чтобы убрать сумму</string>
+    <string name="chart_currency_description">%1$s, график курса, %2$s. Минимум %3$s, максимум %4$s, последний %5$s BYN</string>
 </resources>

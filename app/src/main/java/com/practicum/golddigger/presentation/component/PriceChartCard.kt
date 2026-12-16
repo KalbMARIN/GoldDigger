@@ -35,14 +35,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
-import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.chart.ChartModel
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
-import com.practicum.golddigger.presentation.model.GoldAction
-import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 import java.math.BigDecimal
@@ -52,9 +49,11 @@ private val ChartHeight = 230.dp
 @Composable
 fun PriceChartCard(
     state: ChartUiState,
-    metal: MetalType,
     period: HistoryPeriod,
-    onAction: (GoldAction) -> Unit,
+    assetName: String,
+    @StringRes descriptionRes: Int,
+    onSelectPeriod: (HistoryPeriod) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -69,7 +68,7 @@ fun PriceChartCard(
     ) {
         PeriodSelector(
             selected = period,
-            onSelect = { onAction(GoldAction.SelectPeriod(it)) },
+            onSelect = onSelectPeriod,
             modifier = Modifier.align(Alignment.End),
         )
         Spacer(Modifier.height(8.dp))
@@ -90,13 +89,13 @@ fun PriceChartCard(
 
                 is ChartUiState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ChartMessage(stringResource(state.error.messageRes()))
-                    TextButton(onClick = { onAction(GoldAction.RetryHistory) }) {
+                    TextButton(onClick = onRetry) {
                         Text(stringResource(R.string.chart_retry), color = colors.primary)
                     }
                 }
 
                 is ChartUiState.Ready -> {
-                    val description = chartDescription(state.model, metal, period, formats)
+                    val description = chartDescription(descriptionRes, state.model, assetName, period, formats)
                     PriceGraph(
                         model = state.model,
                         averageLabel = state.model.averageValue?.let { formats.money(BigDecimal.valueOf(it)) },
@@ -125,13 +124,14 @@ fun PriceChartCard(
 @Composable
 @ReadOnlyComposable
 private fun chartDescription(
+    @StringRes descriptionRes: Int,
     model: ChartModel,
-    metal: MetalType,
+    assetName: String,
     period: HistoryPeriod,
     formats: NumberFormats,
 ): String = stringResource(
-    R.string.chart_description,
-    stringResource(metal.labelRes()),
+    descriptionRes,
+    assetName,
     stringResource(period.descriptionRes()),
     model.lowPrice?.let(formats::money) ?: NO_VALUE,
     model.highPrice?.let(formats::money) ?: NO_VALUE,

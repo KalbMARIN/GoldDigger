@@ -53,6 +53,7 @@ import com.practicum.golddigger.presentation.format.backupFileName
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
+import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import kotlinx.coroutines.Job
@@ -210,9 +211,11 @@ fun PortfolioScreen(
                 state.isGraphView -> item(key = "chart", contentType = "chart") {
                     PriceChartCard(
                         state = state.chart,
-                        metal = state.selectedMetal,
                         period = state.chartPeriod,
-                        onAction = onAction,
+                        assetName = stringResource(state.selectedMetal.labelRes()),
+                        descriptionRes = R.string.chart_description,
+                        onSelectPeriod = { onAction(GoldAction.SelectPeriod(it)) },
+                        onRetry = { onAction(GoldAction.RetryHistory) },
                     )
                 }
 
