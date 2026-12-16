@@ -1,5 +1,7 @@
 package com.practicum.golddigger.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
+
 import com.practicum.golddigger.domain.model.BackupLocation
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
@@ -340,7 +342,9 @@ class FakeUseCases(
     val prepareImport = FakePrepareImport()
     val importBackup = FakeImportBackup()
 
-    fun createViewModel() = GoldViewModel(
+    fun createViewModel(
+        savedStateHandle: SavedStateHandle = metalsHandle(MetalType.GOLD),
+    ) = GoldViewModel(
         observePortfolio = observePortfolio,
         refreshMarketRate = refreshMarketRate,
         getPriceHistory = getPriceHistory,
@@ -355,5 +359,9 @@ class FakeUseCases(
         clock = clock,
         chartModelBuilder = ChartModelBuilder(),
         chartDispatcher = chartDispatcher,
+        savedStateHandle = savedStateHandle,
     )
 }
+
+/** Arguments the navigation library puts into the handle for a Metals route. */
+fun metalsHandle(metal: MetalType) = SavedStateHandle(mapOf("metal" to metal))

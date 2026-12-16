@@ -42,7 +42,7 @@ fun DashboardScreen(onOpenMetal: (MetalType) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SectionTitle(R.string.dashboard_metals)
+        SectionTitle(R.string.metals_title)
         MetalType.entries.forEach { metal ->
             AssetRow(label = stringResource(metal.labelRes()), onClick = { onOpenMetal(metal) })
         }

@@ -1,5 +1,6 @@
 package com.practicum.golddigger.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.practicum.golddigger.domain.dispatcher.DefaultDispatcher
@@ -40,6 +41,7 @@ import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.rateInputText
 import com.practicum.golddigger.presentation.model.toUi
 import com.practicum.golddigger.presentation.model.valueOrNull
+import com.practicum.golddigger.presentation.navigation.metalsRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,9 +84,11 @@ class GoldViewModel @Inject constructor(
     private val clock: Clock,
     private val chartModelBuilder: ChartModelBuilder,
     @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val selectedMetal = MutableStateFlow(MetalType.GOLD)
+    private val selectedMetal: StateFlow<MetalType> =
+        savedStateHandle.getStateFlow(SELECTED_METAL_KEY, savedStateHandle.metalsRoute().metal)
 
     private val flags = MutableStateFlow(ScreenFlags(addSheet = newAddSheet()))
 
@@ -193,7 +197,7 @@ class GoldViewModel @Inject constructor(
 
             is GoldAction.SelectMetal -> {
                 if (action.metal == selectedMetal.value) return
-                selectedMetal.value = action.metal
+                savedStateHandle[SELECTED_METAL_KEY] = action.metal
             }
 
             is GoldAction.ChangeViewMode -> flags.update { it.copy(isGraphView = action.isGraphView) }
@@ -375,6 +379,10 @@ class GoldViewModel @Inject constructor(
     }
 
     private fun newAddSheet() = AddGoldState(date = LocalDate.now(clock))
+
+    private companion object {
+        const val SELECTED_METAL_KEY = "selected_metal"
+    }
 
     private data class ScreenFlags(
         val addSheet: AddGoldState,

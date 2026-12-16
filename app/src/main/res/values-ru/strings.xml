@@ -101,5 +101,6 @@
         <item quantity="many">Все %d покупок из файла уже есть в приложении</item>
         <item quantity="other">Все %d покупки из файла уже есть в приложении</item>
     </plurals>
-    <string name="dashboard_metals">Металлы</string>
+    <string name="metals_title">Металлы</string>
+    <string name="navigate_back">Назад</string>
 </resources>

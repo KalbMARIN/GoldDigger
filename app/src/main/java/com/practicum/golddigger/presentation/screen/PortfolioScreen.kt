@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,6 +38,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.usecase.BalanceImport
 import com.practicum.golddigger.presentation.component.AddGoldSheet
+import com.practicum.golddigger.presentation.component.BackTopBar
 import com.practicum.golddigger.presentation.component.EmptyState
 import com.practicum.golddigger.presentation.component.ImportBackupDialog
 import com.practicum.golddigger.presentation.component.MetalSelector
@@ -64,7 +66,7 @@ private const val BACKUP_MIME_TYPE = "application/json"
 private val BACKUP_PICKER_TYPES = arrayOf(BACKUP_MIME_TYPE, "text/plain", "application/octet-stream")
 
 @Composable
-fun PortfolioRoute(viewModel: GoldViewModel) {
+fun PortfolioRoute(viewModel: GoldViewModel, onBack: (() -> Unit)?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -117,6 +119,7 @@ fun PortfolioRoute(viewModel: GoldViewModel) {
         snackbarHostState = snackbarHostState,
         onExportBackup = { exportLauncher.launch(backupFileName(LocalDate.now())) },
         onImportBackup = { importLauncher.launch(BACKUP_PICKER_TYPES) },
+        onBack = onBack,
     )
 }
 
@@ -141,18 +144,18 @@ fun PortfolioScreen(
     snackbarHostState: SnackbarHostState,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(MaterialTheme.colorScheme.background),
-            )
+            if (onBack != null) {
+                BackTopBar(title = stringResource(R.string.metals_title), onBack = onBack)
+            } else {
+                StatusBarSpacer()
+            }
         },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
@@ -238,4 +241,14 @@ fun PortfolioScreen(
             )
         }
     }
+}
+
+@Composable
+private fun StatusBarSpacer() {
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(MaterialTheme.colorScheme.background),
+    )
 }
