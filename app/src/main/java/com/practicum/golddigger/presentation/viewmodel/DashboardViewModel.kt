@@ -48,6 +48,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -68,6 +71,7 @@ class DashboardViewModel @Inject constructor(
     private val getCurrencyHistory: GetCurrencyHistoryUseCase,
     private val chartModelBuilder: ChartModelBuilder,
     @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
+    private val clock: Clock,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -83,6 +87,13 @@ class DashboardViewModel @Inject constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val attempts = MutableStateFlow<Map<Request, Int>>(emptyMap())
+
+    /** Times the screen came back into view long enough after the last load to ask again. */
+    private val returns = MutableStateFlow(0)
+
+    /** Day the charts end on; a new day on return reloads them. */
+    private val historyDay = MutableStateFlow(LocalDate.now(clock))
+    private var lastLoad: Instant = clock.instant()
     private val metalRefreshes = MutableStateFlow<Map<MetalType, Refresh>>(emptyMap())
     private val metalCharts = MutableStateFlow<Map<MetalType, MetalChart>>(emptyMap())
     private val currencyRates = MutableStateFlow<Map<CurrencyCode, RateUiState>>(emptyMap())
@@ -121,6 +132,7 @@ class DashboardViewModel @Inject constructor(
 
     fun onAction(action: DashboardAction) {
         when (action) {
+            DashboardAction.ScreenShown -> refreshAfterReturn()
             is DashboardAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
             is DashboardAction.RetryMetal -> {
                 val card = (state.value.metals as? MetalCardsUi.Cards)?.cards?.firstOrNull { it.metal == action.metal }
@@ -136,16 +148,30 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    // Back on the screen after a while: rates are asked again without hiding the ones shown, and
+    // the charts are reloaded only when a new day has begun since they were loaded.
+    private fun refreshAfterReturn() {
+        val now = clock.instant()
+        if (Duration.between(lastLoad, now) < REFRESH_AFTER) return
+        lastLoad = now
+        historyDay.value = LocalDate.now(clock)
+        returns.update { it + 1 }
+    }
+
     private suspend fun refreshMetalRate(metal: MetalType) {
         val isHeld = holdings.map { all -> all.orEmpty().any { it.metal == metal } }
-        combine(isHeld, attemptsOf(Request.MetalRate(metal))) { held, attempt -> attempt.takeIf { held } }
+        combine(isHeld, attemptsOf(Request.MetalRate(metal)), returns) { held, attempt, returns ->
+            (attempt to returns).takeIf { held }
+        }
             .distinctUntilChanged()
-            .collectLatest { attempt ->
-                if (attempt == null) {
+            .collectLatest { trigger ->
+                if (trigger == null) {
                     metalRefreshes.update { it - metal }
                     return@collectLatest
                 }
-                metalRefreshes.update { it + (metal to Refresh.Loading) }
+                // A price already shown stays while a newer one is asked for, and stays if that fails.
+                val quiet = metalRefreshes.value[metal] == Refresh.Done
+                if (!quiet) metalRefreshes.update { it + (metal to Refresh.Loading) }
                 val refresh = when (val outcome = refreshMarketRate(metal)) {
                     is Outcome.Success -> {
                         // Holdings are valued on another dispatcher; until the new rate reaches
@@ -153,7 +179,7 @@ class DashboardViewModel @Inject constructor(
                         holdings.first { all -> all?.firstOrNull { it.metal == metal }?.quotes?.nbrb != null }
                         Refresh.Done
                     }
-                    is Outcome.Failure -> Refresh.Failed(outcome.error)
+                    is Outcome.Failure -> if (quiet) return@collectLatest else Refresh.Failed(outcome.error)
                 }
                 metalRefreshes.update { it + (metal to refresh) }
             }
@@ -161,9 +187,9 @@ class DashboardViewModel @Inject constructor(
 
     private suspend fun loadMetalHistory(metal: MetalType) {
         val purchaseDates = holdings.map { all -> all?.firstOrNull { it.metal == metal }?.purchases?.map { it.date } }
-        combine(purchaseDates, period, attemptsOf(Request.MetalHistory(metal))) { dates, period, attempt ->
+        combine(purchaseDates, period, attemptsOf(Request.MetalHistory(metal)), historyDay) { dates, period, attempt, day ->
             // "All" starts at the first purchase of this metal, like on the metals screen.
-            dates?.let { MetalHistoryRequest(period, firstPurchaseDate(period, it), attempt) }
+            dates?.let { MetalHistoryRequest(period, firstPurchaseDate(period, it), attempt, day) }
         }
             .distinctUntilChanged()
             .collectLatest { request ->
@@ -178,18 +204,19 @@ class DashboardViewModel @Inject constructor(
     }
 
     private suspend fun loadCurrencyRate(currency: CurrencyCode) {
-        attemptsOf(Request.CurrencyRate(currency)).collectLatest {
-            currencyRates.update { it + (currency to RateUiState.Loading) }
+        combine(attemptsOf(Request.CurrencyRate(currency)), returns, ::Pair).collectLatest {
+            val quiet = currencyRates.value[currency] is RateUiState.Ready
+            if (!quiet) currencyRates.update { it + (currency to RateUiState.Loading) }
             val rate = when (val outcome = getCurrencyRate(currency)) {
                 is Outcome.Success -> RateUiState.Ready(outcome.value)
-                is Outcome.Failure -> RateUiState.Error(outcome.error)
+                is Outcome.Failure -> if (quiet) return@collectLatest else RateUiState.Error(outcome.error)
             }
             currencyRates.update { it + (currency to rate) }
         }
     }
 
     private suspend fun loadCurrencyHistory(currency: CurrencyCode) {
-        combine(period, attemptsOf(Request.CurrencyHistory(currency)), ::Pair).collectLatest { (period, _) ->
+        combine(period, attemptsOf(Request.CurrencyHistory(currency)), historyDay, ::Triple).collectLatest { (period, _, _) ->
             currencyHistories.update { it + (currency to LoadedHistory(period, ChartUiState.Loading, points = null)) }
             val outcome = getCurrencyHistory(currency, period)
             val points = (outcome as? Outcome.Success)?.value?.points
@@ -287,6 +314,7 @@ class DashboardViewModel @Inject constructor(
         val period: HistoryPeriod,
         val firstPurchaseDate: LocalDate?,
         val attempt: Int,
+        val day: LocalDate,
     )
 
     private fun firstPurchaseDate(period: HistoryPeriod, dates: List<LocalDate>): LocalDate? =
@@ -316,5 +344,6 @@ class DashboardViewModel @Inject constructor(
 
     private companion object {
         const val PERIOD_KEY = "dashboard_period"
+        val REFRESH_AFTER: Duration = Duration.ofSeconds(30)
     }
 }

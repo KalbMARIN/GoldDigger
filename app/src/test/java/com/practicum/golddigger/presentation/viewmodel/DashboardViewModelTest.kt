@@ -306,6 +306,90 @@ class DashboardViewModelTest {
         assertNull(model.averageValue)
     }
 
+    @Test
+    fun `coming back soon after loading asks for nothing again`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(DashboardAction.ScreenShown)
+
+        fakes.passTime(10)
+        viewModel.onAction(DashboardAction.ScreenShown)
+
+        assertEquals(1, fakes.refreshMarketRate.calls.size)
+        assertEquals(CurrencyCode.entries.size, fakes.currency.getRate.calls.size)
+    }
+
+    @Test
+    fun `coming back later refreshes the rates and keeps the shown ones meanwhile`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+        fakes.refreshMarketRate.calls.single().respond("380")
+        fakes.currency.getRate.calls.forEach { it.respond("3.0") }
+        val loaded = viewModel.state.value
+
+        fakes.passTime(60)
+        viewModel.onAction(DashboardAction.ScreenShown)
+
+        assertEquals(2, fakes.refreshMarketRate.calls.size)
+        assertEquals(2 * CurrencyCode.entries.size, fakes.currency.getRate.calls.size)
+        assertEquals(loaded.total, viewModel.state.value.total)
+        assertEquals(loaded.metalCard(MetalType.GOLD).price, viewModel.state.value.metalCard(MetalType.GOLD).price)
+        assertEquals(loaded.currencyCard(CurrencyCode.USD).rate, viewModel.state.value.currencyCard(CurrencyCode.USD).rate)
+
+        fakes.refreshMarketRate.calls.last().respond("390")
+        fakes.currency.getRate.calls.last { it.currency == CurrencyCode.USD }.respond("3.1")
+
+        val price = (viewModel.state.value.metalCard(MetalType.GOLD).price as MetalPriceUi.Ready).rate.pricePerGram
+        assertEquals(0, BigDecimal("390").compareTo(price))
+        val rate = (viewModel.state.value.currencyCard(CurrencyCode.USD).rate as RateUiState.Ready).rate.perUnit
+        assertEquals(0, BigDecimal("3.1").compareTo(rate))
+    }
+
+    @Test
+    fun `a failed refresh on return keeps the shown rates`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+        fakes.refreshMarketRate.calls.single().respond("380")
+        fakes.currency.getRate.calls.forEach { it.respond("3.0") }
+        val loaded = viewModel.state.value
+
+        fakes.passTime(60)
+        viewModel.onAction(DashboardAction.ScreenShown)
+        fakes.refreshMarketRate.calls.last().fail(DomainError.Network)
+        fakes.currency.getRate.calls.drop(2).forEach { it.fail(DomainError.Network) }
+
+        assertEquals(loaded, viewModel.state.value)
+    }
+
+    @Test
+    fun `a rate that failed before is asked again on return and its error replaced`() {
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.forEach { it.fail(DomainError.Network) }
+
+        fakes.passTime(60)
+        viewModel.onAction(DashboardAction.ScreenShown)
+
+        assertEquals(RateUiState.Loading, viewModel.state.value.currencyCard(CurrencyCode.USD).rate)
+        fakes.currency.getRate.calls.last { it.currency == CurrencyCode.USD }.respond("3.0")
+        assertTrue(viewModel.state.value.currencyCard(CurrencyCode.USD).rate is RateUiState.Ready)
+    }
+
+    @Test
+    fun `charts reload on return only when the day has changed`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+
+        fakes.passTime(60 * 60)
+        viewModel.onAction(DashboardAction.ScreenShown)
+        assertEquals(1, fakes.getPriceHistory.calls.size)
+        assertEquals(CurrencyCode.entries.size, fakes.currency.getHistory.calls.size)
+
+        fakes.passTime(24 * 60 * 60)
+        viewModel.onAction(DashboardAction.ScreenShown)
+        assertEquals(2, fakes.getPriceHistory.calls.size)
+        assertEquals(2 * CurrencyCode.entries.size, fakes.currency.getHistory.calls.size)
+    }
+
     private fun DashboardUiState.metalCard(metal: MetalType): MetalCardUi =
         (metals as MetalCardsUi.Cards).cards.single { it.metal == metal }
 

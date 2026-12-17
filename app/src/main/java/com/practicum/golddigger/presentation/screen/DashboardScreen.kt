@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
@@ -34,6 +35,11 @@ fun DashboardRoute(
     onOpenCurrency: (CurrencyCode) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Fires on return from another screen and from the background.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onAction(DashboardAction.ScreenShown)
+        onStopOrDispose { }
+    }
     DashboardScreen(
         state = state,
         onAction = viewModel::onAction,

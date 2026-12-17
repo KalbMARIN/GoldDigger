@@ -41,6 +41,7 @@ class FakeDashboardUseCases {
     val refreshMarketRate = FakeRefreshMarketRate(source, hold = true)
     val getPriceHistory = FakeGetPriceHistory(hold = true)
     val currency = FakeCurrencyUseCases()
+    val clock = MutableClock(fixedClock.instant())
 
     fun addPurchase(metal: MetalType, grams: String, price: String, date: LocalDate = TODAY.minusYears(1)) {
         val list = source.purchases.getValue(metal)
@@ -62,6 +63,11 @@ class FakeDashboardUseCases {
         getCurrencyHistory = currency.getHistory,
         chartModelBuilder = ChartModelBuilder(),
         chartDispatcher = UnconfinedTestDispatcher(),
+        clock = clock,
         savedStateHandle = savedStateHandle,
     )
+
+    fun passTime(seconds: Long) {
+        clock.instant = clock.instant.plusSeconds(seconds)
+    }
 }

@@ -70,6 +70,8 @@ data class CurrencyCardUi(
 }
 
 sealed interface DashboardAction {
+    /** The screen came into view: on return after a while, rates are asked for again. */
+    data object ScreenShown : DashboardAction
     data class SelectPeriod(val period: HistoryPeriod) : DashboardAction
     data class RetryMetal(val metal: MetalType) : DashboardAction
     data class RetryCurrency(val currency: CurrencyCode) : DashboardAction
