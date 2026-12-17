@@ -1,9 +1,15 @@
 # Gold Digger
 
-An Android app for tracking a personal portfolio of precious metals — gold, silver and platinum —
-bought in Belarusian roubles. It records each purchase, values the holdings at the National Bank of
-the Republic of Belarus (NBRB) rate or at your bank's buyback rate, and shows how the market price
-moved against what you paid.
+An Android app for tracking personal savings in Belarusian roubles: precious metals — gold, silver
+and platinum — and US dollar and euro balances. It records each metal purchase, values the holdings
+at the National Bank of the Republic of Belarus (NBRB) rate or at your bank's buyback rate, and shows
+how the market price moved against what you paid.
+
+<p align="center">
+  <img src="screenshots/06_dashboard.png" width="24%" alt="Dashboard" />
+  <img src="screenshots/07_dashboard_currencies.png" width="24%" alt="Currency cards on the dashboard" />
+  <img src="screenshots/08_currency.png" width="24%" alt="Currency balance and rate" />
+</p>
 
 <p align="center">
   <img src="screenshots/03_portfolio.png" width="19%" alt="Portfolio" />
@@ -15,6 +21,14 @@ moved against what you paid.
 
 ## Features
 
+- **Dashboard.** The start screen shows the total of all savings in BYN and a card for every metal
+  you hold and for each currency: a compact NBRB chart for one shared period (1M, 6M, 1Y or all
+  time), the current price, how much you hold and what it is worth. Metal cards also show the
+  profit or loss and the break-even price; currency cards show how far today's rate is above or
+  below the average for the period. Each card loads on its own with its own Retry, and a total
+  that misses a rate names the assets it leaves out. Tap a card to open its screen.
+- **Currencies.** Keep a US dollar and a euro balance, valued at the NBRB rate, with the rate
+  history for the same periods as the metals.
 - **Three metals.** A separate portfolio for gold, silver and platinum, switched at the top of the screen.
 - **Portfolio summary.** Total weight, current value, profit or loss in BYN and percent, total spent
   and the weighted average price per gram — the break-even price.
@@ -24,10 +38,12 @@ moved against what you paid.
 - **Price chart.** NBRB price history for 1M, 6M, 1Y or all time, with each purchase plotted as a
   point and the average price drawn as a dashed line.
 - **Purchases.** Add a purchase with date, weight and price per gram; tap to edit, or swipe it away with undo.
-- **Backup and restore.** Export all purchases to a JSON file and import them back; purchases
-  already in the app are skipped, so importing the same file twice adds nothing.
-- **Local data.** Purchases and the buyback rate are stored on the device; only the NBRB rates
-  come from the network.
+- **Backup and restore.** Export all purchases and currency balances to a JSON file and import them
+  back; purchases already in the app are skipped, so importing the same file twice adds nothing.
+  Balances in the file replace the ones in the app. Files from earlier versions, without balances,
+  still import.
+- **Local data.** Purchases, the buyback rates and the currency balances are stored on the device;
+  only the NBRB rates come from the network.
 - **English and Russian** interface.
 
 ## Tech stack
@@ -57,17 +73,18 @@ app  ──▶  data  ──▶  domain
 
 - **`:domain`** — pure Kotlin, no Android dependencies. Models, repository interfaces, use cases
   and `PortfolioCalculator`, which does all the money math in `BigDecimal`.
-- **`:data`** — repository implementations: Room for purchases, DataStore for the buyback rate,
-  Retrofit for the NBRB API, and mappers between storage, network and domain models.
-- **`:app`** — Compose UI, `ViewModel` with a single UI state and one-off events, chart model
-  building and number and date formatting.
+- **`:data`** — repository implementations: Room for purchases, DataStore for the buyback rates
+  and currency balances, Retrofit for the NBRB API, and mappers between storage, network and domain models.
+- **`:app`** — Compose UI with Navigation Compose (type-safe routes for the dashboard, metals and
+  currency screens), a `ViewModel` per screen with a single UI state and one-off events, chart
+  model building and number and date formatting.
 
 Shared build configuration lives in convention plugins under `build-logic/`.
 
 ## Tests
 
-About 220 unit tests across the layers — domain calculations and use cases, repositories against
-an in-memory database and a mock server, the `ViewModel`, chart building and formatting — plus
+About 400 unit tests across the layers — domain calculations and use cases, repositories against
+an in-memory database and a mock server, the `ViewModel`s, chart building and formatting — plus
 instrumented Compose UI tests.
 
 ```bash
