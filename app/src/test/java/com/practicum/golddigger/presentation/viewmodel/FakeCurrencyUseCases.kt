@@ -17,7 +17,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,8 +31,14 @@ fun currencyHandle(currency: CurrencyCode) = SavedStateHandle(mapOf("currency" t
 class FakeObserveCurrencyBalance : ObserveCurrencyBalanceUseCase {
     val balances = MutableStateFlow<Map<CurrencyCode, BigDecimal>>(emptyMap())
 
+    /** Currencies whose stored balance has not been read yet, like a slow DataStore. */
+    val unread = MutableStateFlow<Set<CurrencyCode>>(emptySet())
+
     override fun invoke(currency: CurrencyCode): Flow<BigDecimal?> =
-        balances.map { it[currency] }.distinctUntilChanged()
+        combine(balances, unread) { all, unread -> all to unread }
+            .filter { (_, unread) -> currency !in unread }
+            .map { (all, _) -> all[currency] }
+            .distinctUntilChanged()
 }
 
 data class SavedBalance(val currency: CurrencyCode, val amount: BigDecimal?)

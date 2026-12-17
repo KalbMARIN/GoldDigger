@@ -133,7 +133,7 @@ class CurrencyViewModel @Inject constructor(
             is CurrencyAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
             CurrencyAction.RetryRate -> rateRetries.update { it + 1 }
             CurrencyAction.RetryHistory -> historyRetries.update { it + 1 }
-            CurrencyAction.OpenBalanceSheet -> isBalanceSheetOpen.value = true
+            CurrencyAction.OpenBalanceSheet -> openBalanceSheet()
             CurrencyAction.CloseBalanceSheet -> isBalanceSheetOpen.value = false
             is CurrencyAction.SaveBalance -> save(action.text)
         }
@@ -147,6 +147,13 @@ class CurrencyViewModel @Inject constructor(
         } else {
             withContext(chartDispatcher) { ChartUiState.Ready(chartModelBuilder.build(outcome.value, emptyList())) }
         }
+    }
+
+    // The sheet starts from the stored balance; opened before it is read, an untouched Save
+    // would store "no balance" over it.
+    private fun openBalanceSheet() {
+        if (balance.value?.currency != selected.value) return
+        isBalanceSheetOpen.value = true
     }
 
     private fun save(text: String) {

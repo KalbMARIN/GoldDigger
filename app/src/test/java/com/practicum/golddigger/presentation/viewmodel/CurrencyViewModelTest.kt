@@ -254,4 +254,21 @@ class CurrencyViewModelTest {
             assertEquals(CurrencyEvent.ShowError(DomainError.Storage), awaitItem())
         }
     }
+
+    // An empty sheet saved before the stored balance arrives would silently delete that balance.
+    @Test
+    fun `balance sheet does not open before the balance of the shown currency is read`() {
+        fakes.observeBalance.balances.value = mapOf(CurrencyCode.EUR to BigDecimal("20"))
+        fakes.observeBalance.unread.value = setOf(CurrencyCode.EUR)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(CurrencyAction.SelectCurrency(CurrencyCode.EUR))
+
+        viewModel.onAction(CurrencyAction.OpenBalanceSheet)
+        assertFalse(viewModel.state.value.isBalanceSheetOpen)
+
+        fakes.observeBalance.unread.value = emptySet()
+        viewModel.onAction(CurrencyAction.OpenBalanceSheet)
+        assertTrue(viewModel.state.value.isBalanceSheetOpen)
+        assertEquals(BigDecimal("20"), viewModel.state.value.balance)
+    }
 }
