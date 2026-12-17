@@ -1,20 +1,31 @@
 package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.repository.PurchaseRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.math.BigDecimal
+import java.time.LocalDate
+import javax.inject.Inject
 
 @HiltAndroidTest
 class NavigationTest {
@@ -25,14 +36,19 @@ class NavigationTest {
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    @Inject
+    lateinit var purchases: PurchaseRepository
+
     @Before
     fun setUp() {
         hiltRule.inject()
     }
 
     @Test
-    fun metalRowOpensMetalsScreenOnThatMetal() {
-        composeRule.onNodeWithText(string(R.string.metal_silver)).performClick()
+    fun metalCardOpensMetalsScreenOnThatMetal() {
+        store(MetalType.SILVER)
+
+        card(R.string.metal_silver).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.metal_silver)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsNotSelected()
@@ -40,16 +56,27 @@ class NavigationTest {
     }
 
     @Test
-    fun backFromMetalsReturnsToStartScreen() {
-        composeRule.onNodeWithText(string(R.string.metal_platinum)).performClick()
+    fun backFromMetalsReturnsToDashboard() {
+        store(MetalType.PLATINUM)
+        card(R.string.metal_platinum).performScrollTo().performClick()
+
         composeRule.onNodeWithContentDescription(string(R.string.navigate_back)).performClick()
 
-        assertStartScreen()
+        assertDashboard()
+        card(R.string.metal_platinum).assertExists()
     }
 
     @Test
-    fun currencyRowOpensCurrencyScreenOnThatCurrency() {
-        composeRule.onNodeWithText(string(R.string.currency_eur)).performClick()
+    fun addFirstPurchaseOpensGold() {
+        composeRule.onNodeWithText(string(R.string.dashboard_add_first_purchase)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsSelected()
+        composeRule.onNodeWithText(string(R.string.empty_vault_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun currencyCardOpensCurrencyScreenOnThatCurrency() {
+        card(R.string.currency_eur).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.currency_eur)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsNotSelected()
@@ -57,19 +84,30 @@ class NavigationTest {
     }
 
     @Test
-    fun systemBackFromCurrencyReturnsToStartScreen() {
-        composeRule.onNodeWithText(string(R.string.currency_usd)).performClick()
+    fun systemBackFromCurrencyReturnsToDashboard() {
+        card(R.string.currency_usd).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.currencies_title)).assertIsDisplayed()
 
         Espresso.pressBack()
 
-        assertStartScreen()
+        assertDashboard()
     }
 
-    private fun assertStartScreen() {
-        composeRule.onNodeWithText(string(R.string.metals_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsDisplayed()
+    private fun assertDashboard() {
+        composeRule.onNodeWithText(string(R.string.dashboard_total_title)).assertIsDisplayed()
+        card(R.string.currency_usd).assertExists()
         composeRule.onNodeWithContentDescription(string(R.string.navigate_back)).assertDoesNotExist()
+    }
+
+    /** A dashboard card is read out as one description that starts with the asset's name. */
+    private fun card(@StringRes name: Int): SemanticsNodeInteraction =
+        composeRule.onNode(hasContentDescription(string(name), substring = true) and hasClickAction())
+
+    private fun store(metal: MetalType) = runBlocking {
+        purchases.addPurchase(
+            Purchase(metal = metal, weightGrams = BigDecimal("10"), pricePerGram = BigDecimal("5"), date = LocalDate.now()),
+        )
+        composeRule.waitForIdle()
     }
 
     private fun string(@StringRes id: Int) = composeRule.activity.getString(id)

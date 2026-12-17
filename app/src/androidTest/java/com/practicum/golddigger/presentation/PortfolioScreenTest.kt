@@ -47,7 +47,8 @@ class PortfolioScreenTest {
     @Before
     fun setUp() {
         hiltRule.inject()
-        composeRule.onNodeWithText(string(R.string.metal_gold)).performClick()
+        // The test database starts empty, so the dashboard offers the first purchase, which opens Gold.
+        composeRule.onNodeWithText(string(R.string.dashboard_add_first_purchase)).performClick()
     }
 
     @Test
