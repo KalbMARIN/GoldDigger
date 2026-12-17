@@ -1,6 +1,8 @@
 package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,8 +18,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
+import com.practicum.golddigger.domain.repository.CurrencyBalanceRepository
 import com.practicum.golddigger.domain.repository.PurchaseRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -41,13 +45,16 @@ class NavigationTest {
     @Inject
     lateinit var purchases: PurchaseRepository
 
+    @Inject
+    lateinit var balances: CurrencyBalanceRepository
+
     @Before
     fun setUp() {
         hiltRule.inject()
     }
 
     @Test
-    fun metalCardOpensMetalsScreenOnThatMetal() {
+    fun metalsCardOpensMetalsScreenOnTheMetalShown() {
         store(MetalType.SILVER)
 
         card(R.string.metal_silver).performScrollTo().performClick()
@@ -55,6 +62,20 @@ class NavigationTest {
         composeRule.onNodeWithText(string(R.string.metal_silver)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsNotSelected()
         composeRule.onNodeWithText(string(R.string.add_purchase)).assertIsDisplayed()
+    }
+
+    @Test
+    fun metalsSelectorShowsOnlyMetalsWithPurchasesAndCardOpensTheSelectedOne() {
+        store(MetalType.GOLD)
+        store(MetalType.PLATINUM)
+        card(R.string.metal_gold)
+        composeRule.onNode(tab(R.string.metal_silver)).assertDoesNotExist()
+
+        composeRule.onNode(tab(R.string.metal_platinum)).performClick()
+        card(R.string.metal_platinum).performScrollTo().performClick()
+
+        composeRule.onNodeWithText(string(R.string.metal_platinum)).assertIsSelected()
+        composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsNotSelected()
     }
 
     @Test
@@ -78,7 +99,21 @@ class NavigationTest {
     }
 
     @Test
-    fun currencyCardOpensCurrencyScreenOnThatCurrency() {
+    fun addCurrencyAmountOpensDollar() {
+        awaitNode(hasText(string(R.string.dashboard_add_currency)))
+        composeRule.onNodeWithText(string(R.string.dashboard_add_currency)).performScrollTo().performClick()
+
+        composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsSelected()
+        composeRule.onNodeWithText(string(R.string.currency_balance_label)).assertIsDisplayed()
+    }
+
+    @Test
+    fun currenciesCardOpensCurrencyScreenOnTheSelectedCurrency() {
+        storeBalance(CurrencyCode.USD)
+        storeBalance(CurrencyCode.EUR)
+        card(R.string.currency_usd)
+
+        composeRule.onNode(tab(R.string.currency_eur)).performScrollTo().performClick()
         card(R.string.currency_eur).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.currency_eur)).assertIsSelected()
@@ -88,17 +123,18 @@ class NavigationTest {
 
     @Test
     fun systemBackFromCurrencyReturnsToDashboard() {
+        storeBalance(CurrencyCode.USD)
         card(R.string.currency_usd).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.currencies_title)).assertIsDisplayed()
 
         Espresso.pressBack()
 
         assertDashboard()
+        card(R.string.currency_usd).assertExists()
     }
 
     private fun assertDashboard() {
         composeRule.onNodeWithText(string(R.string.dashboard_total_title)).assertIsDisplayed()
-        card(R.string.currency_usd).assertExists()
         composeRule.onNodeWithContentDescription(string(R.string.navigate_back)).assertDoesNotExist()
     }
 
@@ -108,6 +144,9 @@ class NavigationTest {
         awaitNode(matcher)
         return composeRule.onNode(matcher)
     }
+
+    /** A tab of a card's selector, which switches the asset the card shows. */
+    private fun tab(@StringRes name: Int) = hasText(string(name)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
     private fun cardMatcher(@StringRes name: Int) = hasContentDescription(string(name), substring = true) and hasClickAction()
 
@@ -120,6 +159,10 @@ class NavigationTest {
         purchases.addPurchase(
             Purchase(metal = metal, weightGrams = BigDecimal("10"), pricePerGram = BigDecimal("5"), date = LocalDate.now()),
         )
+    }
+
+    private fun storeBalance(currency: CurrencyCode) = runBlocking {
+        balances.saveBalance(currency, BigDecimal("100"))
     }
 
     private fun string(@StringRes id: Int) = composeRule.activity.getString(id)
