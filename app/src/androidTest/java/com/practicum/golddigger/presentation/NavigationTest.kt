@@ -1,12 +1,14 @@
 package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -68,6 +70,7 @@ class NavigationTest {
 
     @Test
     fun addFirstPurchaseOpensGold() {
+        awaitNode(hasText(string(R.string.dashboard_add_first_purchase)))
         composeRule.onNodeWithText(string(R.string.dashboard_add_first_purchase)).performClick()
 
         composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsSelected()
@@ -100,15 +103,28 @@ class NavigationTest {
     }
 
     /** A dashboard card is read out as one description that starts with the asset's name. */
-    private fun card(@StringRes name: Int): SemanticsNodeInteraction =
-        composeRule.onNode(hasContentDescription(string(name), substring = true) and hasClickAction())
+    private fun card(@StringRes name: Int): SemanticsNodeInteraction {
+        val matcher = cardMatcher(name)
+        awaitNode(matcher)
+        return composeRule.onNode(matcher)
+    }
+
+    private fun cardMatcher(@StringRes name: Int) = hasContentDescription(string(name), substring = true) and hasClickAction()
+
+    // Purchases reach the screen from Room through background dispatchers that waitForIdle does not track.
+    private fun awaitNode(matcher: SemanticsMatcher) {
+        composeRule.waitUntil(TIMEOUT_MILLIS) { composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
 
     private fun store(metal: MetalType) = runBlocking {
         purchases.addPurchase(
             Purchase(metal = metal, weightGrams = BigDecimal("10"), pricePerGram = BigDecimal("5"), date = LocalDate.now()),
         )
-        composeRule.waitForIdle()
     }
 
     private fun string(@StringRes id: Int) = composeRule.activity.getString(id)
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 5_000L
+    }
 }

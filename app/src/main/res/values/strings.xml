@@ -114,7 +114,7 @@
     <string name="currency_balance_sheet_hint">Leave empty to remove the amount</string>
     <string name="chart_currency_description">%1$s rate, %2$s. Low %3$s, high %4$s, latest %5$s BYN</string>
     <string name="dashboard_total_title">Total savings</string>
-    <string name="dashboard_total_excluding">Excluding %1$s: no rate</string>
+    <string name="dashboard_total_excluding">Excluding (no rate): %1$s</string>
     <string name="dashboard_total_unknown">No rates to value the savings</string>
     <string name="dashboard_period">Period</string>
     <string name="dashboard_price">Price</string>

@@ -2,46 +2,42 @@ package com.practicum.golddigger.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.domain.model.Portfolio
 import com.practicum.golddigger.domain.model.Purchase
-import com.practicum.golddigger.domain.portfolio.Holding
-import com.practicum.golddigger.domain.portfolio.PortfolioCalculator
-import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCase
+import com.practicum.golddigger.domain.model.RateQuotes
+import com.practicum.golddigger.domain.repository.PurchaseRepository
+import com.practicum.golddigger.domain.result.Outcome
+import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCaseImpl
+import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
 import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.math.BigDecimal
 import java.time.LocalDate
 
-/** Values every metal with purchases the way the real use case does, from [source]. */
-class FakeObserveHoldings(private val source: FakePortfolioSource) : ObserveHoldingsUseCase {
+/** Purchases of [source] behind the repository the real holdings use case reads. */
+class SourcePurchaseRepository(private val source: FakePortfolioSource) : PurchaseRepository {
+    override fun observePurchases(): Flow<List<Purchase>> = source.observePurchases()
+    override suspend fun getPurchases(): Outcome<List<Purchase>> = unused()
+    override suspend fun addPurchase(purchase: Purchase): Outcome<Unit> = unused()
+    override suspend fun addPurchases(purchases: List<Purchase>): Outcome<Unit> = unused()
+    override suspend fun updatePurchase(purchase: Purchase): Outcome<Unit> = unused()
+    override suspend fun deletePurchase(purchase: Purchase): Outcome<Unit> = unused()
 
-    override fun invoke(): Flow<List<Portfolio>> {
-        val quotes = combine(MetalType.entries.map { source.quotes.getValue(it) }) { it.toList() }
-        return combine(source.observePurchases(), quotes) { all, quotesByMetal ->
-            MetalType.entries.mapNotNull { metal ->
-                val ofMetal = all.filter { it.metal == metal }
-                if (ofMetal.isEmpty()) return@mapNotNull null
-                val metalQuotes = quotesByMetal[metal.ordinal]
-                Portfolio(
-                    metal = metal,
-                    purchases = ofMetal,
-                    quotes = metalQuotes,
-                    summary = PortfolioCalculator.summarize(
-                        ofMetal.map { Holding(it.weightGrams, it.pricePerGram) },
-                        metalQuotes.bankBuyback,
-                        metalQuotes.nbrb,
-                    ),
-                )
-            }
-        }
-    }
+    private fun unused(): Nothing = error("The dashboard only reads purchases")
+}
+
+class SourceValuationRate(private val source: FakePortfolioSource) : ObserveValuationRateUseCase {
+    override fun invoke(metal: MetalType): Flow<RateQuotes> = source.quotes.getValue(metal)
 }
 
 class FakeDashboardUseCases {
     val source = FakePortfolioSource()
-    val observeHoldings = FakeObserveHoldings(source)
+    // The real use case, so the cards are valued exactly as on the metals screen.
+    val observeHoldings = ObserveHoldingsUseCaseImpl(
+        purchases = SourcePurchaseRepository(source),
+        observeValuationRate = SourceValuationRate(source),
+        defaultDispatcher = UnconfinedTestDispatcher(),
+    )
     val refreshMarketRate = FakeRefreshMarketRate(source, hold = true)
     val getPriceHistory = FakeGetPriceHistory(hold = true)
     val currency = FakeCurrencyUseCases()

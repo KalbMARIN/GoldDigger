@@ -7,6 +7,7 @@ import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.presentation.model.ChartUiState
 import com.practicum.golddigger.presentation.model.DashboardAction
 import com.practicum.golddigger.presentation.model.DashboardUiState
@@ -168,6 +169,36 @@ class DashboardViewModelTest {
         val card = viewModel.state.value.metalCard(MetalType.GOLD)
         assertEquals(MetalPriceUi.Error(DomainError.Server), card.price)
         assertTrue(card.hasError)
+    }
+
+    @Test
+    fun `a refreshed metal without a usable price shows an error and is left out of the total`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.forEach { it.respond("3") }
+
+        fakes.refreshMarketRate.calls.single().response.complete(Outcome.Success(Unit))
+
+        val state = viewModel.state.value
+        assertEquals(MetalPriceUi.Error(DomainError.NoData), state.metalCard(MetalType.GOLD).price)
+        assertEquals(listOf(MetalType.GOLD), (state.total as TotalUi.Ready).total.missingMetals)
+
+        viewModel.onAction(DashboardAction.RetryMetal(MetalType.GOLD))
+        assertEquals(2, fakes.refreshMarketRate.calls.size)
+    }
+
+    @Test
+    fun `deviation and chart of the old period are not shown under a new one`() {
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.first { it.currency == CurrencyCode.USD }.respond("3.1")
+        fakes.currency.getHistory.calls.first { it.currency == CurrencyCode.USD }.respond("3.0", "3.0")
+        assertTrue(viewModel.state.value.currencyCard(CurrencyCode.USD).deviation != null)
+
+        viewModel.onAction(DashboardAction.SelectPeriod(HistoryPeriod.YEAR))
+
+        val card = viewModel.state.value.currencyCard(CurrencyCode.USD)
+        assertNull(card.deviation)
+        assertEquals(ChartUiState.Loading, card.chart)
     }
 
     @Test

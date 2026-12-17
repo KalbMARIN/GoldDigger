@@ -54,9 +54,8 @@ import javax.inject.Inject
  * Start screen: every asset with its value and a chart for one shared period.
  *
  * Each asset loads its rate and its history in a coroutine of its own, so the cards load in
- * parallel and one failure never blocks another. A history coroutine writes Loading before it
- * asks and its result after, and a newer request cancels it first, so a result never shows under
- * a period it was not asked for.
+ * parallel and one failure never blocks another. A newer request cancels the one still running,
+ * and every chart keeps the period it answers, so a result never shows under another period.
  */
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -84,7 +83,7 @@ class DashboardViewModel @Inject constructor(
 
     private val attempts = MutableStateFlow<Map<Request, Int>>(emptyMap())
     private val metalRefreshes = MutableStateFlow<Map<MetalType, Refresh>>(emptyMap())
-    private val metalCharts = MutableStateFlow<Map<MetalType, ChartUiState>>(emptyMap())
+    private val metalCharts = MutableStateFlow<Map<MetalType, MetalChart>>(emptyMap())
     private val currencyRates = MutableStateFlow<Map<CurrencyCode, RateUiState>>(emptyMap())
     private val currencyHistories = MutableStateFlow<Map<CurrencyCode, LoadedHistory>>(emptyMap())
 
@@ -95,14 +94,14 @@ class DashboardViewModel @Inject constructor(
         combine(metalRefreshes, metalCharts, ::MetalLoads),
         combine(currencyRates, currencyHistories, ::CurrencyLoads),
     ) { period, holdings, balances, metalLoads, currencyLoads ->
-        val currencies = CurrencyCode.entries.map { currencyCard(it, balances?.get(it), currencyLoads) }
+        val currencies = CurrencyCode.entries.map { currencyCard(it, balances?.get(it), period, currencyLoads) }
         DashboardUiState(
             period = period,
             total = total(holdings, balances, currencies, metalLoads),
             metals = when {
                 holdings == null -> MetalCardsUi.Loading
                 holdings.isEmpty() -> MetalCardsUi.NoPurchases
-                else -> MetalCardsUi.Cards(holdings.map { metalCard(it, metalLoads) })
+                else -> MetalCardsUi.Cards(holdings.map { metalCard(it, period, metalLoads) })
             },
             currencies = currencies,
         )
@@ -123,8 +122,9 @@ class DashboardViewModel @Inject constructor(
         when (action) {
             is DashboardAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
             is DashboardAction.RetryMetal -> {
-                if (metalRefreshes.value[action.metal] is Refresh.Failed) retry(Request.MetalRate(action.metal))
-                if (metalCharts.value[action.metal] is ChartUiState.Error) retry(Request.MetalHistory(action.metal))
+                val card = (state.value.metals as? MetalCardsUi.Cards)?.cards?.firstOrNull { it.metal == action.metal }
+                if (card?.price is MetalPriceUi.Error) retry(Request.MetalRate(action.metal))
+                if (card?.chart is ChartUiState.Error) retry(Request.MetalHistory(action.metal))
             }
             is DashboardAction.RetryCurrency -> {
                 if (currencyRates.value[action.currency] is RateUiState.Error) retry(Request.CurrencyRate(action.currency))
@@ -157,7 +157,7 @@ class DashboardViewModel @Inject constructor(
         val purchaseDates = holdings.map { all -> all?.firstOrNull { it.metal == metal }?.purchases?.map { it.date } }
         combine(purchaseDates, period, attemptsOf(Request.MetalHistory(metal))) { dates, period, attempt ->
             // "All" starts at the first purchase of this metal, like on the metals screen.
-            dates?.let { MetalHistoryRequest(period, if (period == HistoryPeriod.ALL) it.minOrNull() else null, attempt) }
+            dates?.let { MetalHistoryRequest(period, firstPurchaseDate(period, it), attempt) }
         }
             .distinctUntilChanged()
             .collectLatest { request ->
@@ -165,9 +165,9 @@ class DashboardViewModel @Inject constructor(
                     metalCharts.update { it - metal }
                     return@collectLatest
                 }
-                metalCharts.update { it + (metal to ChartUiState.Loading) }
+                metalCharts.update { it + (metal to MetalChart(request.period, request.firstPurchaseDate, ChartUiState.Loading)) }
                 val chart = chartOf(getPriceHistory(metal, request.period, request.firstPurchaseDate))
-                metalCharts.update { it + (metal to chart) }
+                metalCharts.update { it + (metal to MetalChart(request.period, request.firstPurchaseDate, chart)) }
             }
     }
 
@@ -184,10 +184,10 @@ class DashboardViewModel @Inject constructor(
 
     private suspend fun loadCurrencyHistory(currency: CurrencyCode) {
         combine(period, attemptsOf(Request.CurrencyHistory(currency)), ::Pair).collectLatest { (period, _) ->
-            currencyHistories.update { it + (currency to LoadedHistory(ChartUiState.Loading, points = null)) }
+            currencyHistories.update { it + (currency to LoadedHistory(period, ChartUiState.Loading, points = null)) }
             val outcome = getCurrencyHistory(currency, period)
             val points = (outcome as? Outcome.Success)?.value?.points
-            currencyHistories.update { it + (currency to LoadedHistory(chartOf(outcome), points)) }
+            currencyHistories.update { it + (currency to LoadedHistory(period, chartOf(outcome), points)) }
         }
     }
 
@@ -200,25 +200,36 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private fun metalCard(portfolio: Portfolio, loads: MetalLoads): MetalCardUi {
+    private fun metalCard(portfolio: Portfolio, period: HistoryPeriod, loads: MetalLoads): MetalCardUi {
         val refresh = loads.refreshes[portfolio.metal]
         val valuation = portfolio.summary.valuation
+        // A chart answers one period (and one first purchase for "All"); another one is not shown.
+        val chart = loads.charts[portfolio.metal]?.takeIf {
+            it.period == period && it.firstPurchaseDate == firstPurchaseDate(period, portfolio.purchases.map { p -> p.date })
+        }
         return MetalCardUi(
             metal = portfolio.metal,
             summary = portfolio.summary.toUi(),
             price = when {
                 valuation != null -> MetalPriceUi.Ready(valuation.rate)
                 refresh is Refresh.Failed -> MetalPriceUi.Error(refresh.error)
+                // Refreshed, yet NBRB gave no usable price: waiting longer would never end.
+                refresh is Refresh.Done -> MetalPriceUi.Error(DomainError.NoData)
                 else -> MetalPriceUi.Loading
             },
-            chart = loads.charts[portfolio.metal] ?: ChartUiState.Loading,
+            chart = chart?.chart ?: ChartUiState.Loading,
         )
     }
 
-    private fun currencyCard(currency: CurrencyCode, balance: BigDecimal?, loads: CurrencyLoads): CurrencyCardUi {
+    private fun currencyCard(
+        currency: CurrencyCode,
+        balance: BigDecimal?,
+        period: HistoryPeriod,
+        loads: CurrencyLoads,
+    ): CurrencyCardUi {
         val rate = loads.rates[currency] ?: RateUiState.Loading
         val perUnit = (rate as? RateUiState.Ready)?.rate?.perUnit
-        val history = loads.histories[currency]
+        val history = loads.histories[currency]?.takeIf { it.period == period }
         return CurrencyCardUi(
             currency = currency,
             balance = balance,
@@ -242,7 +253,7 @@ class DashboardViewModel @Inject constructor(
                 CurrencyHolding(it.currency, it.balance, (it.rate as? RateUiState.Ready)?.rate?.perUnit)
             },
         )
-        val rateStillLoading = total.missingMetals.any { metalLoads.refreshes[it] !is Refresh.Failed } ||
+        val rateStillLoading = total.missingMetals.any { metalLoads.refreshes[it].let { r -> r == null || r == Refresh.Loading } } ||
             total.missingCurrencies.any { currency -> currencies.first { it.currency == currency }.rate !is RateUiState.Error }
         return if (rateStillLoading) TotalUi.Loading else TotalUi.Ready(total)
     }
@@ -272,11 +283,24 @@ class DashboardViewModel @Inject constructor(
         val attempt: Int,
     )
 
-    private data class LoadedHistory(val chart: ChartUiState, val points: List<PricePoint>?)
+    private fun firstPurchaseDate(period: HistoryPeriod, dates: List<LocalDate>): LocalDate? =
+        if (period == HistoryPeriod.ALL) dates.minOrNull() else null
+
+    private data class MetalChart(
+        val period: HistoryPeriod,
+        val firstPurchaseDate: LocalDate?,
+        val chart: ChartUiState,
+    )
+
+    private data class LoadedHistory(
+        val period: HistoryPeriod,
+        val chart: ChartUiState,
+        val points: List<PricePoint>?,
+    )
 
     private data class MetalLoads(
         val refreshes: Map<MetalType, Refresh>,
-        val charts: Map<MetalType, ChartUiState>,
+        val charts: Map<MetalType, MetalChart>,
     )
 
     private data class CurrencyLoads(

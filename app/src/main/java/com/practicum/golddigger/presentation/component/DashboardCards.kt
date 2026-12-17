@@ -60,10 +60,12 @@ import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 private val CompactChartHeight = 120.dp
 private val CardShape = RoundedCornerShape(16.dp)
 private const val DESCRIPTION_SEPARATOR = ", "
+private const val WEIGHT_DECIMALS = 3
 
 @Composable
 fun TotalHeader(
@@ -457,10 +459,12 @@ private fun metalDescription(name: String, card: MetalCardUi, formats: NumberFor
             else -> stringResource(R.string.dashboard_a11y_no_price)
         },
         percent?.let {
+            // The sign is said only when the rounded number is not zero, as on screen.
+            val shown = formats.percent(it.abs())
             when {
-                it.signum() > 0 -> stringResource(R.string.dashboard_a11y_plus, formats.percent(it))
-                it.signum() < 0 -> stringResource(R.string.dashboard_a11y_minus, formats.percent(it.abs()))
-                else -> formats.percent(it)
+                shown == formats.percent(BigDecimal.ZERO) -> shown
+                it.signum() > 0 -> stringResource(R.string.dashboard_a11y_plus, shown)
+                else -> stringResource(R.string.dashboard_a11y_minus, shown)
             }
         },
         summary.averagePrice?.let { stringResource(R.string.dashboard_a11y_break_even, formats.money(it)) },
@@ -472,9 +476,11 @@ private fun metalDescription(name: String, card: MetalCardUi, formats: NumberFor
 @ReadOnlyComposable
 private fun gramsDescription(weight: BigDecimal, formats: NumberFormats): String {
     val text = formats.weight(weight)
-    val whole = weight.stripTrailingZeros().scale() <= 0
-    return if (whole && weight < BigDecimal(Int.MAX_VALUE)) {
-        pluralStringResource(R.plurals.dashboard_a11y_grams, weight.toInt(), text)
+    // The plural form follows the number read out, which is rounded to three decimals.
+    val shown = weight.setScale(WEIGHT_DECIMALS, RoundingMode.HALF_UP).stripTrailingZeros()
+    val whole = shown.scale() <= 0
+    return if (whole && shown < BigDecimal(Int.MAX_VALUE)) {
+        pluralStringResource(R.plurals.dashboard_a11y_grams, shown.toInt(), text)
     } else {
         stringResource(R.string.dashboard_a11y_grams_fraction, text)
     }

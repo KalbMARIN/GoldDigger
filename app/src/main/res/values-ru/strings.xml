@@ -120,7 +120,7 @@
     <string name="currency_balance_sheet_hint">Оставьте пустым, чтобы убрать сумму</string>
     <string name="chart_currency_description">%1$s, график курса, %2$s. Минимум %3$s, максимум %4$s, последний %5$s BYN</string>
     <string name="dashboard_total_title">Всего накоплений</string>
-    <string name="dashboard_total_excluding">Без учёта: %1$s, нет курса</string>
+    <string name="dashboard_total_excluding">Без учёта (нет курса): %1$s</string>
     <string name="dashboard_total_unknown">Нет курсов, чтобы оценить накопления</string>
     <string name="dashboard_period">Период</string>
     <string name="dashboard_price">Цена</string>
