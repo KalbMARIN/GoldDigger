@@ -7,7 +7,7 @@ how the market price moved against what you paid.
 
 <p align="center">
   <img src="screenshots/06_dashboard.png" width="24%" alt="Dashboard" />
-  <img src="screenshots/07_dashboard_currencies.png" width="24%" alt="Currency cards on the dashboard" />
+  <img src="screenshots/07_dashboard_currencies.png" width="24%" alt="Dashboard cards with their own period" />
   <img src="screenshots/08_currency.png" width="24%" alt="Currency balance and rate" />
 </p>
 
@@ -21,12 +21,15 @@ how the market price moved against what you paid.
 
 ## Features
 
-- **Dashboard.** The start screen shows the total of all savings in BYN and a card for every metal
-  you hold and for each currency: a compact NBRB chart for one shared period (1M, 6M, 1Y or all
-  time), the current price, how much you hold and what it is worth. Metal cards also show the
-  profit or loss and the break-even price; currency cards show how far today's rate is above or
-  below the average for the period. Each card loads on its own with its own Retry, and a total
-  that misses a rate names the assets it leaves out. Tap a card to open its screen.
+- **Dashboard.** The start screen shows the total of all savings in BYN, then one card for metals
+  and one for currencies. Each card switches between the assets you actually hold (only metals with
+  purchases, only currencies with a balance) and has its own chart period (1M, 6M, 1Y or all time),
+  kept after rotation and after the system closes the app. The metals card shows the price with its
+  source, how much you hold and what it is worth, the profit or loss and the break-even price; the
+  currencies card shows the NBRB rate, the balance and how far today's rate is above or below the
+  average for the period. The total counts every held asset, not only the ones shown, and names the
+  assets it leaves out for lack of a rate. Each card loads on its own with its own Retry, rates are
+  refreshed when you come back to the screen, and a tap opens the metal or currency shown.
 - **Currencies.** Keep a US dollar and a euro balance, valued at the NBRB rate, with the rate
   history for the same periods as the metals.
 - **Three metals.** A separate portfolio for gold, silver and platinum, switched at the top of the screen.
