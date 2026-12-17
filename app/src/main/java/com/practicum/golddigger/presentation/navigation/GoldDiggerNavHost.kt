@@ -9,7 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.practicum.golddigger.presentation.screen.CurrencyRoute
-import com.practicum.golddigger.presentation.screen.DashboardScreen
+import com.practicum.golddigger.presentation.screen.DashboardRoute
 import com.practicum.golddigger.presentation.screen.PortfolioRoute
 
 @Composable
@@ -17,7 +17,8 @@ fun GoldDiggerNavHost() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = Dashboard) {
         composable<Dashboard> { entry ->
-            DashboardScreen(
+            DashboardRoute(
+                viewModel = hiltViewModel(),
                 onOpenMetal = { metal -> entry.ifResumed { navController.navigate(Metals(metal)) } },
                 onOpenCurrency = { currency -> entry.ifResumed { navController.navigate(Currency(currency)) } },
             )

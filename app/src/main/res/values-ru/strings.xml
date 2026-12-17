@@ -119,4 +119,31 @@
     <string name="currency_balance_sheet_label">Сумма, %1$s</string>
     <string name="currency_balance_sheet_hint">Оставьте пустым, чтобы убрать сумму</string>
     <string name="chart_currency_description">%1$s, график курса, %2$s. Минимум %3$s, максимум %4$s, последний %5$s BYN</string>
+    <string name="dashboard_total_title">Всего накоплений</string>
+    <string name="dashboard_total_excluding">Без учёта: %1$s, нет курса</string>
+    <string name="dashboard_total_unknown">Нет курсов, чтобы оценить накопления</string>
+    <string name="dashboard_period">Период</string>
+    <string name="dashboard_price">Цена</string>
+    <string name="dashboard_source_bank">курс выкупа</string>
+    <string name="dashboard_source_nbrb">НБРБ</string>
+    <string name="dashboard_result">Итог</string>
+    <string name="dashboard_break_even">В ноль при</string>
+    <string name="dashboard_chart_unavailable">График недоступен</string>
+    <string name="dashboard_open">Открыть</string>
+    <string name="dashboard_add_first_purchase">Добавить первую покупку</string>
+    <string name="dashboard_add_first_purchase_hint">Следите за золотом, серебром и платиной по ценам НБРБ</string>
+    <plurals name="dashboard_a11y_grams">
+        <item quantity="one">%1$s грамм</item>
+        <item quantity="few">%1$s грамма</item>
+        <item quantity="many">%1$s грамм</item>
+        <item quantity="other">%1$s грамма</item>
+    </plurals>
+    <string name="dashboard_a11y_grams_fraction">%1$s грамма</string>
+    <string name="dashboard_a11y_plus">плюс %1$s</string>
+    <string name="dashboard_a11y_minus">минус %1$s</string>
+    <string name="dashboard_a11y_break_even">в ноль при %1$s BYN за грамм</string>
+    <string name="dashboard_a11y_no_price">нет цены</string>
+    <string name="dashboard_a11y_rate">курс НБРБ %1$s BYN</string>
+    <string name="dashboard_a11y_no_rate">нет курса</string>
+    <string name="dashboard_a11y_loading">загрузка</string>
 </resources>

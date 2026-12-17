@@ -1,39 +1,52 @@
 package com.practicum.golddigger.presentation.screen
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.practicum.golddigger.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
-import com.practicum.golddigger.presentation.model.labelRes
-import com.practicum.golddigger.presentation.theme.ui.gradientBorder
+import com.practicum.golddigger.presentation.component.AddFirstPurchaseCard
+import com.practicum.golddigger.presentation.component.CurrencySummaryCard
+import com.practicum.golddigger.presentation.component.MetalSummaryCard
+import com.practicum.golddigger.presentation.component.TotalHeader
+import com.practicum.golddigger.presentation.model.DashboardAction
+import com.practicum.golddigger.presentation.model.DashboardUiState
+import com.practicum.golddigger.presentation.model.MetalCardsUi
+import com.practicum.golddigger.presentation.viewmodel.DashboardViewModel
 
-/** Temporary start screen: one row per asset, each opening its own screen. */
+@Composable
+fun DashboardRoute(
+    viewModel: DashboardViewModel,
+    onOpenMetal: (MetalType) -> Unit,
+    onOpenCurrency: (CurrencyCode) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    DashboardScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onOpenMetal = onOpenMetal,
+        onOpenCurrency = onOpenCurrency,
+    )
+}
+
+/** Start screen: the total of all savings and one card per asset, each opening its own screen. */
 @Composable
 fun DashboardScreen(
+    state: DashboardUiState,
+    onAction: (DashboardAction) -> Unit,
     onOpenMetal: (MetalType) -> Unit,
     onOpenCurrency: (CurrencyCode) -> Unit,
 ) {
@@ -44,47 +57,30 @@ fun DashboardScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionTitle(R.string.metals_title)
-        MetalType.entries.forEach { metal ->
-            AssetRow(label = stringResource(metal.labelRes()), onClick = { onOpenMetal(metal) })
+        TotalHeader(
+            total = state.total,
+            period = state.period,
+            onSelectPeriod = { onAction(DashboardAction.SelectPeriod(it)) },
+        )
+        when (val metals = state.metals) {
+            MetalCardsUi.Loading -> Unit
+            MetalCardsUi.NoPurchases -> AddFirstPurchaseCard(onOpen = { onOpenMetal(MetalType.GOLD) })
+            is MetalCardsUi.Cards -> metals.cards.forEach { card ->
+                MetalSummaryCard(
+                    card = card,
+                    onOpen = { onOpenMetal(card.metal) },
+                    onRetry = { onAction(DashboardAction.RetryMetal(card.metal)) },
+                )
+            }
         }
-        SectionTitle(R.string.currencies_title)
-        CurrencyCode.entries.forEach { currency ->
-            AssetRow(label = stringResource(currency.labelRes()), onClick = { onOpenCurrency(currency) })
+        state.currencies.forEach { card ->
+            CurrencySummaryCard(
+                card = card,
+                onOpen = { onOpenCurrency(card.currency) },
+                onRetry = { onAction(DashboardAction.RetryCurrency(card.currency)) },
+            )
         }
     }
-}
-
-@Composable
-private fun SectionTitle(@StringRes title: Int) {
-    Text(
-        text = stringResource(title),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(top = 16.dp, bottom = 4.dp, start = 4.dp)
-            .semantics { heading() },
-    )
-}
-
-@Composable
-private fun AssetRow(label: String, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
-    Text(
-        text = label,
-        style = MaterialTheme.typography.titleMedium,
-        color = colors.onSurface,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(shape)
-            .background(colors.surfaceVariant)
-            .gradientBorder(shape, colors)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-    )
 }

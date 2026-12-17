@@ -149,8 +149,9 @@ private fun ChartMessage(text: String) {
     )
 }
 
+/** 1M / 6M / 1Y / All tabs, shared by the charts and the dashboard. */
 @Composable
-private fun PeriodSelector(
+fun PeriodSelector(
     selected: HistoryPeriod,
     onSelect: (HistoryPeriod) -> Unit,
     modifier: Modifier = Modifier,
