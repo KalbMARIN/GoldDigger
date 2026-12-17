@@ -8,8 +8,10 @@ import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,6 +20,7 @@ import org.junit.Test
 import retrofit2.Retrofit
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 
 class CurrencyRateRepositoryImplTest {
 
@@ -169,5 +172,65 @@ class CurrencyRateRepositoryImplTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
 
         assertEquals(Outcome.Failure(DomainError.Network), repository.getRateHistory(CurrencyCode.USD, from, to))
+    }
+
+    // NBRB answers at most 365 days of dynamics per request, counted from startdate.
+    @Test
+    fun `five years of history are asked for in windows of 365 days and joined`() = runTest {
+        val windowStarts = mutableListOf<String>()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path.orEmpty()
+                if (!path.startsWith("/exrates/rates/dynamics/")) return json(usd)
+                val start = request.requestUrl!!.queryParameter("startdate")!!
+                val end = request.requestUrl!!.queryParameter("enddate")!!
+                synchronized(windowStarts) { windowStarts += "$start..$end" }
+                return json("""[{"Cur_ID":431,"Date":"${end}T00:00:00","Cur_OfficialRate":3.0}]""")
+            }
+        }
+
+        val outcome = repository.getRateHistory(CurrencyCode.USD, LocalDate.of(2021, 12, 17), LocalDate.of(2026, 12, 17))
+
+        assertEquals(
+            listOf(
+                "2021-12-17..2022-12-16",
+                "2022-12-17..2023-12-16",
+                "2023-12-17..2024-12-15",
+                "2024-12-16..2025-12-15",
+                "2025-12-16..2026-12-15",
+                "2026-12-16..2026-12-17",
+            ),
+            windowStarts.sorted(),
+        )
+        assertEquals(
+            listOf(
+                LocalDate.of(2022, 12, 16),
+                LocalDate.of(2023, 12, 16),
+                LocalDate.of(2024, 12, 15),
+                LocalDate.of(2025, 12, 15),
+                LocalDate.of(2026, 12, 15),
+                LocalDate.of(2026, 12, 17),
+            ),
+            (outcome as Outcome.Success).value.map { it.date },
+        )
+    }
+
+    @Test
+    fun `one year and a day fits into two requests`() = runTest {
+        server.enqueue(json(usd))
+        server.enqueue(json("[]"))
+        server.enqueue(json("[]"))
+
+        repository.getRateHistory(CurrencyCode.USD, LocalDate.of(2025, 12, 17), LocalDate.of(2026, 12, 17))
+
+        server.takeRequest()
+        val paths = setOf(server.takeRequest(1, TimeUnit.SECONDS)?.path, server.takeRequest(1, TimeUnit.SECONDS)?.path)
+        assertEquals(
+            setOf(
+                "/exrates/rates/dynamics/431?startdate=2025-12-17&enddate=2026-12-16",
+                "/exrates/rates/dynamics/431?startdate=2026-12-17&enddate=2026-12-17",
+            ),
+            paths,
+        )
     }
 }

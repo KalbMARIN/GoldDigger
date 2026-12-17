@@ -14,6 +14,9 @@ import com.practicum.golddigger.domain.repository.CurrencyRateRepository
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.result.map
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
@@ -46,10 +49,24 @@ class CurrencyRateRepositoryImpl @Inject constructor(
                 is Outcome.Success -> fetched.value
             }
         return outcomeOf(::remoteErrorOf) {
-            api.getCurrencyDynamics(quote.id, from.toApiString(), to.toApiString())
-                .toPricePoints(quote.id, quote.scale)
+            coroutineScope {
+                windows(from, to)
+                    .map { (start, end) ->
+                        async { api.getCurrencyDynamics(quote.id, start.toApiString(), end.toApiString()) }
+                    }
+                    .awaitAll()
+                    .flatten()
+                    .toPricePoints(quote.id, quote.scale)
+            }
         }
     }
+
+    /** Splits [from]..[to] into ranges NBRB answers in full: at most [MAX_DAYS_PER_REQUEST] days each. */
+    private fun windows(from: LocalDate, to: LocalDate): List<Pair<LocalDate, LocalDate>> =
+        generateSequence(from) { it.plusDays(MAX_DAYS_PER_REQUEST) }
+            .takeWhile { !it.isAfter(to) }
+            .map { start -> start to minOf(start.plusDays(MAX_DAYS_PER_REQUEST - 1), to) }
+            .toList()
 
     private suspend fun fetchQuote(currency: CurrencyCode): Outcome<NbRbCurrencyQuote> {
         val answer = outcomeOf(::remoteErrorOf) { api.getCurrencyRate(currency.name) }
@@ -58,5 +75,10 @@ class CurrencyRateRepositoryImpl @Inject constructor(
             ?: return Outcome.Failure(DomainError.Server)
         quotes.update { it + (currency to quote) }
         return Outcome.Success(quote)
+    }
+
+    private companion object {
+        // The dynamics endpoint silently stops after 365 days counted from startdate.
+        const val MAX_DAYS_PER_REQUEST = 365L
     }
 }
