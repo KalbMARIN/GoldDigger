@@ -122,7 +122,6 @@
     <string name="dashboard_total_title">Всего накоплений</string>
     <string name="dashboard_total_excluding">Без учёта (нет курса): %1$s</string>
     <string name="dashboard_total_unknown">Нет курсов, чтобы оценить накопления</string>
-    <string name="dashboard_period">Период</string>
     <string name="dashboard_price">Цена</string>
     <string name="dashboard_source_bank">курс выкупа</string>
     <string name="dashboard_source_nbrb">НБРБ</string>
@@ -132,6 +131,9 @@
     <string name="dashboard_open">Открыть</string>
     <string name="dashboard_add_first_purchase">Добавить первую покупку</string>
     <string name="dashboard_add_first_purchase_hint">Следите за золотом, серебром и платиной по ценам НБРБ</string>
+    <string name="dashboard_add_currency">Добавить сумму в валюте</string>
+    <string name="dashboard_add_currency_hint">Учитывайте доллары и евро вместе с металлами по курсу НБРБ</string>
+    <string name="dashboard_show">Показать: %1$s</string>
     <plurals name="dashboard_a11y_grams">
         <item quantity="one">%1$s грамм</item>
         <item quantity="few">%1$s грамма</item>

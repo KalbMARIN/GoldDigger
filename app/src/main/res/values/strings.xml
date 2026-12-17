@@ -116,7 +116,6 @@
     <string name="dashboard_total_title">Total savings</string>
     <string name="dashboard_total_excluding">Excluding (no rate): %1$s</string>
     <string name="dashboard_total_unknown">No rates to value the savings</string>
-    <string name="dashboard_period">Period</string>
     <string name="dashboard_price">Price</string>
     <string name="dashboard_source_bank">bank buyback</string>
     <string name="dashboard_source_nbrb">NBRB</string>
@@ -126,6 +125,9 @@
     <string name="dashboard_open">Open</string>
     <string name="dashboard_add_first_purchase">Add your first purchase</string>
     <string name="dashboard_add_first_purchase_hint">Track gold, silver and platinum at NBRB prices</string>
+    <string name="dashboard_add_currency">Add your first currency amount</string>
+    <string name="dashboard_add_currency_hint">Keep US dollars and euros next to your metals, at NBRB rates</string>
+    <string name="dashboard_show">Show %1$s</string>
     <plurals name="dashboard_a11y_grams">
         <item quantity="one">%1$s gram</item>
         <item quantity="other">%1$s grams</item>

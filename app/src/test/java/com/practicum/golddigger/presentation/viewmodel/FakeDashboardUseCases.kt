@@ -1,6 +1,7 @@
 package com.practicum.golddigger.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.model.RateQuotes
@@ -52,6 +53,14 @@ class FakeDashboardUseCases {
             pricePerGram = BigDecimal(price),
             date = date,
         )
+    }
+
+    fun removePurchases(metal: MetalType) {
+        source.purchases.getValue(metal).value = emptyList()
+    }
+
+    fun setBalances(vararg balances: Pair<CurrencyCode, String>) {
+        currency.observeBalance.balances.value = balances.associate { (code, amount) -> code to BigDecimal(amount) }
     }
 
     fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) = DashboardViewModel(

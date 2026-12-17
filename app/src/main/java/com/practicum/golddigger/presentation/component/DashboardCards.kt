@@ -39,7 +39,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.portfolio.SavingsTotal
 import com.practicum.golddigger.domain.result.DomainError
@@ -48,10 +50,12 @@ import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
+import com.practicum.golddigger.presentation.model.CurrenciesUi
 import com.practicum.golddigger.presentation.model.CurrencyCardUi
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
 import com.practicum.golddigger.presentation.model.MetalCardUi
 import com.practicum.golddigger.presentation.model.MetalPriceUi
+import com.practicum.golddigger.presentation.model.MetalsUi
 import com.practicum.golddigger.presentation.model.ProfitTrend
 import com.practicum.golddigger.presentation.model.RateUiState
 import com.practicum.golddigger.presentation.model.TotalUi
@@ -68,54 +72,33 @@ private const val DESCRIPTION_SEPARATOR = ", "
 private const val WEIGHT_DECIMALS = 3
 
 @Composable
-fun TotalHeader(
-    total: TotalUi,
-    period: HistoryPeriod,
-    onSelectPeriod: (HistoryPeriod) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TotalHeader(total: TotalUi, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val formats = rememberNumberFormats()
-    Column(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
-            Text(
-                text = stringResource(R.string.dashboard_total_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurfaceVariant,
-            )
-            Box(modifier = Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
-                when (total) {
-                    TotalUi.Loading -> CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = colors.primary,
-                        strokeWidth = 2.dp,
-                    )
+    Column(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }) {
+        Text(
+            text = stringResource(R.string.dashboard_total_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurfaceVariant,
+        )
+        Box(modifier = Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            when (total) {
+                TotalUi.Loading -> CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = colors.primary,
+                    strokeWidth = 2.dp,
+                )
 
-                    is TotalUi.Ready -> Text(
-                        text = moneyText(total.total.amount, formats, MaterialTheme.typography.headlineMedium.toSpanStyle()),
-                        color = colors.primary,
-                    )
-                }
-            }
-            if (total is TotalUi.Ready) {
-                missingText(total.total)?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
+                is TotalUi.Ready -> Text(
+                    text = moneyText(total.total.amount, formats, MaterialTheme.typography.headlineMedium.toSpanStyle()),
+                    color = colors.primary,
+                )
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.dashboard_period),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-            )
-            PeriodSelector(selected = period, onSelect = onSelectPeriod)
+        if (total is TotalUi.Ready) {
+            missingText(total.total)?.let {
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
     }
 }
@@ -133,12 +116,15 @@ private fun missingText(total: SavingsTotal): String? {
 }
 
 @Composable
-fun MetalSummaryCard(
-    card: MetalCardUi,
+fun MetalsCard(
+    metals: MetalsUi.Ready,
+    onSelectMetal: (MetalType) -> Unit,
+    onSelectPeriod: (HistoryPeriod) -> Unit,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val card = metals.card
     val formats = rememberNumberFormats()
     val name = stringResource(card.metal.labelRes())
     val summary = card.summary
@@ -149,8 +135,17 @@ fun MetalSummaryCard(
         onOpen = onOpen,
         onRetry = onRetry,
         modifier = modifier,
+        header = {
+            CardHeader(
+                options = metals.options,
+                selected = card.metal,
+                label = { stringResource(it.labelRes()) },
+                onSelect = onSelectMetal,
+                period = metals.period,
+                onSelectPeriod = onSelectPeriod,
+            )
+        },
     ) {
-        CardTitle(name)
         CompactChart(card.chart)
         ValueRow(label = stringResource(R.string.dashboard_price)) {
             when (val price = card.price) {
@@ -188,12 +183,15 @@ fun MetalSummaryCard(
 }
 
 @Composable
-fun CurrencySummaryCard(
-    card: CurrencyCardUi,
+fun CurrenciesCard(
+    currencies: CurrenciesUi.Ready,
+    onSelectCurrency: (CurrencyCode) -> Unit,
+    onSelectPeriod: (HistoryPeriod) -> Unit,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val card = currencies.card
     val formats = rememberNumberFormats()
     val name = stringResource(card.currency.labelRes())
     val deviation = deviationText(card.deviation)
@@ -204,8 +202,17 @@ fun CurrencySummaryCard(
         onOpen = onOpen,
         onRetry = onRetry,
         modifier = modifier,
+        header = {
+            CardHeader(
+                options = currencies.options,
+                selected = card.currency,
+                label = { stringResource(it.labelRes()) },
+                onSelect = onSelectCurrency,
+                period = currencies.period,
+                onSelectPeriod = onSelectPeriod,
+            )
+        },
     ) {
-        CardTitle(name)
         CompactChart(card.chart)
         ValueRow(label = stringResource(R.string.currency_rate_label_plain)) {
             when (val rate = card.rate) {
@@ -215,18 +222,13 @@ fun CurrencySummaryCard(
             }
         }
         ValueRow(label = stringResource(R.string.currency_balance_label)) {
-            val balance = card.balance
-            if (balance == null) {
-                ValueText(AnnotatedString(stringResource(R.string.currency_balance_add)), color = MaterialTheme.colorScheme.primary)
-            } else {
-                ValueText(
-                    buildAnnotatedString {
-                        append(valueWithUnit(formats.money(balance), card.currency.name))
-                        append(" ≈ ")
-                        append(moneyText(card.worth, formats))
-                    },
-                )
-            }
+            ValueText(
+                buildAnnotatedString {
+                    append(valueWithUnit(formats.money(card.balance), card.currency.name))
+                    append(" ≈ ")
+                    append(moneyText(card.worth, formats))
+                },
+            )
         }
         Text(
             text = deviation,
@@ -239,6 +241,26 @@ fun CurrencySummaryCard(
 
 @Composable
 fun AddFirstPurchaseCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    PromptCard(
+        title = stringResource(R.string.dashboard_add_first_purchase),
+        hint = stringResource(R.string.dashboard_add_first_purchase_hint),
+        onOpen = onOpen,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun AddCurrencyCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    PromptCard(
+        title = stringResource(R.string.dashboard_add_currency),
+        hint = stringResource(R.string.dashboard_add_currency_hint),
+        onOpen = onOpen,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun PromptCard(title: String, hint: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
@@ -251,13 +273,13 @@ fun AddFirstPurchaseCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             .padding(16.dp),
     ) {
         Text(
-            text = stringResource(R.string.dashboard_add_first_purchase),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.primary,
         )
         Text(
-            text = stringResource(R.string.dashboard_add_first_purchase_hint),
+            text = hint,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
@@ -266,8 +288,8 @@ fun AddFirstPurchaseCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Whole card opens the asset's screen. Its content is read out as one [description]; Retry stays a
- * separate target.
+ * Whole card opens the screen of the asset shown. Its content is read out as one [description];
+ * the [header] with its selectors and Retry stay separate targets.
  */
 @Composable
 private fun DashboardCard(
@@ -276,6 +298,7 @@ private fun DashboardCard(
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    header: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -288,6 +311,7 @@ private fun DashboardCard(
             .clickable(onClickLabel = stringResource(R.string.dashboard_open), role = Role.Button, onClick = onOpen)
             .padding(top = 12.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
     ) {
+        header()
         Column(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
             content()
         }
@@ -312,14 +336,44 @@ private fun DashboardCard(
     }
 }
 
+/**
+ * Picker of the asset shown, or its name when there is only one, then the period of the chart.
+ * The name is not read out on its own: the card's description starts with it.
+ */
 @Composable
-private fun CardTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
+private fun <T> CardHeader(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    period: HistoryPeriod,
+    onSelectPeriod: (HistoryPeriod) -> Unit,
+) {
+    if (options.size > 1) {
+        TabSelector(
+            options = options,
+            selected = selected,
+            label = label,
+            onSelect = onSelect,
+            actionLabel = { stringResource(R.string.dashboard_show, label(it)) },
+        )
+    } else {
+        Text(
+            text = label(selected),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        PeriodSelector(selected = period, onSelect = onSelectPeriod)
+    }
 }
 
 @Composable
@@ -499,11 +553,7 @@ private fun currencyDescription(name: String, card: CurrencyCardUi, deviation: S
             is RateUiState.Error -> stringResource(R.string.dashboard_a11y_no_rate)
             is RateUiState.Ready -> stringResource(R.string.dashboard_a11y_rate, formats.rate(rate.rate.perUnit))
         },
-        if (balance == null) {
-            stringResource(R.string.currency_balance_add)
-        } else {
-            "${formats.money(balance)} ${card.currency.name}"
-        },
+        "${formats.money(balance)} ${card.currency.name}",
         card.worth?.let { "${formats.money(it)} $CURRENCY_BYN" },
         deviation.takeIf { it != NO_VALUE },
     )

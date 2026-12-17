@@ -11,10 +11,9 @@ import java.math.BigDecimal
 
 @Immutable
 data class DashboardUiState(
-    val period: HistoryPeriod = HistoryPeriod.MONTH,
     val total: TotalUi = TotalUi.Loading,
-    val metals: MetalCardsUi = MetalCardsUi.Loading,
-    val currencies: List<CurrencyCardUi> = CurrencyCode.entries.map { CurrencyCardUi(it) },
+    val metals: MetalsUi = MetalsUi.Loading,
+    val currencies: CurrenciesUi = CurrenciesUi.Loading,
 )
 
 @Immutable
@@ -25,14 +24,36 @@ sealed interface TotalUi {
     data class Ready(val total: SavingsTotal) : TotalUi
 }
 
+/** The metals card: one metal at a time, picked among the metals with purchases. */
 @Immutable
-sealed interface MetalCardsUi {
-    data object Loading : MetalCardsUi
+sealed interface MetalsUi {
+    data object Loading : MetalsUi
 
     /** No purchases of any metal: the dashboard offers to add the first one. */
-    data object NoPurchases : MetalCardsUi
+    data object NoPurchases : MetalsUi
 
-    data class Cards(val cards: List<MetalCardUi>) : MetalCardsUi
+    data class Ready(
+        /** Metals with purchases, in the order of the selector. */
+        val options: List<MetalType>,
+        val period: HistoryPeriod,
+        val card: MetalCardUi,
+    ) : MetalsUi
+}
+
+/** The currencies card: one currency at a time, picked among the currencies with a balance. */
+@Immutable
+sealed interface CurrenciesUi {
+    data object Loading : CurrenciesUi
+
+    /** No balance in any currency: the dashboard offers to add one. */
+    data object NoBalances : CurrenciesUi
+
+    data class Ready(
+        /** Currencies with a balance, in the order of the selector. */
+        val options: List<CurrencyCode>,
+        val period: HistoryPeriod,
+        val card: CurrencyCardUi,
+    ) : CurrenciesUi
 }
 
 @Immutable
@@ -57,8 +78,8 @@ sealed interface MetalPriceUi {
 @Immutable
 data class CurrencyCardUi(
     val currency: CurrencyCode,
-    /** Amount the user holds; null when it was never set. */
-    val balance: BigDecimal? = null,
+    /** Amount the user holds. */
+    val balance: BigDecimal,
     val rate: RateUiState = RateUiState.Loading,
     /** Balance in BYN at the NBRB rate; null without a balance or a rate. */
     val worth: BigDecimal? = null,
@@ -72,7 +93,14 @@ data class CurrencyCardUi(
 sealed interface DashboardAction {
     /** The screen came into view: on return after a while, rates are asked for again. */
     data object ScreenShown : DashboardAction
-    data class SelectPeriod(val period: HistoryPeriod) : DashboardAction
-    data class RetryMetal(val metal: MetalType) : DashboardAction
-    data class RetryCurrency(val currency: CurrencyCode) : DashboardAction
+    data class SelectMetal(val metal: MetalType) : DashboardAction
+    data class SelectMetalPeriod(val period: HistoryPeriod) : DashboardAction
+    data class SelectCurrency(val currency: CurrencyCode) : DashboardAction
+    data class SelectCurrencyPeriod(val period: HistoryPeriod) : DashboardAction
+
+    /** Asks again for what failed on the metals card. */
+    data object RetryMetal : DashboardAction
+
+    /** Asks again for what failed on the currencies card. */
+    data object RetryCurrency : DashboardAction
 }

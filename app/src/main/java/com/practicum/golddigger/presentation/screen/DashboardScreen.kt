@@ -19,13 +19,15 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.presentation.component.AddCurrencyCard
 import com.practicum.golddigger.presentation.component.AddFirstPurchaseCard
-import com.practicum.golddigger.presentation.component.CurrencySummaryCard
-import com.practicum.golddigger.presentation.component.MetalSummaryCard
+import com.practicum.golddigger.presentation.component.CurrenciesCard
+import com.practicum.golddigger.presentation.component.MetalsCard
 import com.practicum.golddigger.presentation.component.TotalHeader
 import com.practicum.golddigger.presentation.model.DashboardAction
 import com.practicum.golddigger.presentation.model.DashboardUiState
-import com.practicum.golddigger.presentation.model.MetalCardsUi
+import com.practicum.golddigger.presentation.model.CurrenciesUi
+import com.practicum.golddigger.presentation.model.MetalsUi
 import com.practicum.golddigger.presentation.viewmodel.DashboardViewModel
 
 @Composable
@@ -48,7 +50,10 @@ fun DashboardRoute(
     )
 }
 
-/** Start screen: the total of all savings and one card per asset, each opening its own screen. */
+/**
+ * Start screen: the total of all savings, then a metals card and a currencies card, each showing
+ * one held asset at a time and opening its screen.
+ */
 @Composable
 fun DashboardScreen(
     state: DashboardUiState,
@@ -65,27 +70,27 @@ fun DashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TotalHeader(
-            total = state.total,
-            period = state.period,
-            onSelectPeriod = { onAction(DashboardAction.SelectPeriod(it)) },
-        )
+        TotalHeader(total = state.total)
         when (val metals = state.metals) {
-            MetalCardsUi.Loading -> Unit
-            MetalCardsUi.NoPurchases -> AddFirstPurchaseCard(onOpen = { onOpenMetal(MetalType.GOLD) })
-            is MetalCardsUi.Cards -> metals.cards.forEach { card ->
-                MetalSummaryCard(
-                    card = card,
-                    onOpen = { onOpenMetal(card.metal) },
-                    onRetry = { onAction(DashboardAction.RetryMetal(card.metal)) },
-                )
-            }
+            MetalsUi.Loading -> Unit
+            MetalsUi.NoPurchases -> AddFirstPurchaseCard(onOpen = { onOpenMetal(MetalType.GOLD) })
+            is MetalsUi.Ready -> MetalsCard(
+                metals = metals,
+                onSelectMetal = { onAction(DashboardAction.SelectMetal(it)) },
+                onSelectPeriod = { onAction(DashboardAction.SelectMetalPeriod(it)) },
+                onOpen = { onOpenMetal(metals.card.metal) },
+                onRetry = { onAction(DashboardAction.RetryMetal) },
+            )
         }
-        state.currencies.forEach { card ->
-            CurrencySummaryCard(
-                card = card,
-                onOpen = { onOpenCurrency(card.currency) },
-                onRetry = { onAction(DashboardAction.RetryCurrency(card.currency)) },
+        when (val currencies = state.currencies) {
+            CurrenciesUi.Loading -> Unit
+            CurrenciesUi.NoBalances -> AddCurrencyCard(onOpen = { onOpenCurrency(CurrencyCode.USD) })
+            is CurrenciesUi.Ready -> CurrenciesCard(
+                currencies = currencies,
+                onSelectCurrency = { onAction(DashboardAction.SelectCurrency(it)) },
+                onSelectPeriod = { onAction(DashboardAction.SelectCurrencyPeriod(it)) },
+                onOpen = { onOpenCurrency(currencies.card.currency) },
+                onRetry = { onAction(DashboardAction.RetryCurrency) },
             )
         }
     }
