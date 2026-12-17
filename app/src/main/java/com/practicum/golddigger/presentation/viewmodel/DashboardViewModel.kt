@@ -1,0 +1,290 @@
+package com.practicum.golddigger.presentation.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.practicum.golddigger.domain.currency.CurrencyMath
+import com.practicum.golddigger.domain.dispatcher.DefaultDispatcher
+import com.practicum.golddigger.domain.model.CurrencyCode
+import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.domain.model.MetalType
+import com.practicum.golddigger.domain.model.Portfolio
+import com.practicum.golddigger.domain.model.PriceHistory
+import com.practicum.golddigger.domain.model.PricePoint
+import com.practicum.golddigger.domain.portfolio.CurrencyHolding
+import com.practicum.golddigger.domain.portfolio.SavingsCalculator
+import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.domain.result.Outcome
+import com.practicum.golddigger.domain.usecase.GetCurrencyHistoryUseCase
+import com.practicum.golddigger.domain.usecase.GetCurrencyRateUseCase
+import com.practicum.golddigger.domain.usecase.GetPriceHistoryUseCase
+import com.practicum.golddigger.domain.usecase.ObserveCurrencyBalanceUseCase
+import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCase
+import com.practicum.golddigger.domain.usecase.RefreshMarketRateUseCase
+import com.practicum.golddigger.presentation.chart.ChartModelBuilder
+import com.practicum.golddigger.presentation.model.ChartUiState
+import com.practicum.golddigger.presentation.model.CurrencyCardUi
+import com.practicum.golddigger.presentation.model.DashboardAction
+import com.practicum.golddigger.presentation.model.DashboardUiState
+import com.practicum.golddigger.presentation.model.MetalCardUi
+import com.practicum.golddigger.presentation.model.MetalCardsUi
+import com.practicum.golddigger.presentation.model.MetalPriceUi
+import com.practicum.golddigger.presentation.model.RateUiState
+import com.practicum.golddigger.presentation.model.TotalUi
+import com.practicum.golddigger.presentation.model.toUi
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.math.BigDecimal
+import java.time.LocalDate
+import javax.inject.Inject
+
+/**
+ * Start screen: every asset with its value and a chart for one shared period.
+ *
+ * Each asset loads its rate and its history in a coroutine of its own, so the cards load in
+ * parallel and one failure never blocks another. A history coroutine writes Loading before it
+ * asks and its result after, and a newer request cancels it first, so a result never shows under
+ * a period it was not asked for.
+ */
+@HiltViewModel
+class DashboardViewModel @Inject constructor(
+    observeHoldings: ObserveHoldingsUseCase,
+    private val refreshMarketRate: RefreshMarketRateUseCase,
+    private val getPriceHistory: GetPriceHistoryUseCase,
+    private val observeBalance: ObserveCurrencyBalanceUseCase,
+    private val getCurrencyRate: GetCurrencyRateUseCase,
+    private val getCurrencyHistory: GetCurrencyHistoryUseCase,
+    private val chartModelBuilder: ChartModelBuilder,
+    @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
+    private val savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    private val period: StateFlow<HistoryPeriod> = savedStateHandle.getStateFlow(PERIOD_KEY, HistoryPeriod.MONTH)
+
+    /** Metals with purchases; null until they are read. */
+    private val holdings: StateFlow<List<Portfolio>?> = observeHoldings()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Balance of every currency; null until all of them are read. */
+    private val balances: StateFlow<Map<CurrencyCode, BigDecimal?>?> =
+        combine(CurrencyCode.entries.map { observeBalance(it) }) { CurrencyCode.entries.zip(it).toMap() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val attempts = MutableStateFlow<Map<Request, Int>>(emptyMap())
+    private val metalRefreshes = MutableStateFlow<Map<MetalType, Refresh>>(emptyMap())
+    private val metalCharts = MutableStateFlow<Map<MetalType, ChartUiState>>(emptyMap())
+    private val currencyRates = MutableStateFlow<Map<CurrencyCode, RateUiState>>(emptyMap())
+    private val currencyHistories = MutableStateFlow<Map<CurrencyCode, LoadedHistory>>(emptyMap())
+
+    val state: StateFlow<DashboardUiState> = combine(
+        period,
+        holdings,
+        balances,
+        combine(metalRefreshes, metalCharts, ::MetalLoads),
+        combine(currencyRates, currencyHistories, ::CurrencyLoads),
+    ) { period, holdings, balances, metalLoads, currencyLoads ->
+        val currencies = CurrencyCode.entries.map { currencyCard(it, balances?.get(it), currencyLoads) }
+        DashboardUiState(
+            period = period,
+            total = total(holdings, balances, currencies, metalLoads),
+            metals = when {
+                holdings == null -> MetalCardsUi.Loading
+                holdings.isEmpty() -> MetalCardsUi.NoPurchases
+                else -> MetalCardsUi.Cards(holdings.map { metalCard(it, metalLoads) })
+            },
+            currencies = currencies,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, DashboardUiState())
+
+    init {
+        MetalType.entries.forEach { metal ->
+            viewModelScope.launch { refreshMetalRate(metal) }
+            viewModelScope.launch { loadMetalHistory(metal) }
+        }
+        CurrencyCode.entries.forEach { currency ->
+            viewModelScope.launch { loadCurrencyRate(currency) }
+            viewModelScope.launch { loadCurrencyHistory(currency) }
+        }
+    }
+
+    fun onAction(action: DashboardAction) {
+        when (action) {
+            is DashboardAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
+            is DashboardAction.RetryMetal -> {
+                if (metalRefreshes.value[action.metal] is Refresh.Failed) retry(Request.MetalRate(action.metal))
+                if (metalCharts.value[action.metal] is ChartUiState.Error) retry(Request.MetalHistory(action.metal))
+            }
+            is DashboardAction.RetryCurrency -> {
+                if (currencyRates.value[action.currency] is RateUiState.Error) retry(Request.CurrencyRate(action.currency))
+                if (currencyHistories.value[action.currency]?.chart is ChartUiState.Error) {
+                    retry(Request.CurrencyHistory(action.currency))
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshMetalRate(metal: MetalType) {
+        val isHeld = holdings.map { all -> all.orEmpty().any { it.metal == metal } }
+        combine(isHeld, attemptsOf(Request.MetalRate(metal))) { held, attempt -> attempt.takeIf { held } }
+            .distinctUntilChanged()
+            .collectLatest { attempt ->
+                if (attempt == null) {
+                    metalRefreshes.update { it - metal }
+                    return@collectLatest
+                }
+                metalRefreshes.update { it + (metal to Refresh.Loading) }
+                val refresh = when (val outcome = refreshMarketRate(metal)) {
+                    is Outcome.Success -> Refresh.Done
+                    is Outcome.Failure -> Refresh.Failed(outcome.error)
+                }
+                metalRefreshes.update { it + (metal to refresh) }
+            }
+    }
+
+    private suspend fun loadMetalHistory(metal: MetalType) {
+        val purchaseDates = holdings.map { all -> all?.firstOrNull { it.metal == metal }?.purchases?.map { it.date } }
+        combine(purchaseDates, period, attemptsOf(Request.MetalHistory(metal))) { dates, period, attempt ->
+            // "All" starts at the first purchase of this metal, like on the metals screen.
+            dates?.let { MetalHistoryRequest(period, if (period == HistoryPeriod.ALL) it.minOrNull() else null, attempt) }
+        }
+            .distinctUntilChanged()
+            .collectLatest { request ->
+                if (request == null) {
+                    metalCharts.update { it - metal }
+                    return@collectLatest
+                }
+                metalCharts.update { it + (metal to ChartUiState.Loading) }
+                val chart = chartOf(getPriceHistory(metal, request.period, request.firstPurchaseDate))
+                metalCharts.update { it + (metal to chart) }
+            }
+    }
+
+    private suspend fun loadCurrencyRate(currency: CurrencyCode) {
+        attemptsOf(Request.CurrencyRate(currency)).collectLatest {
+            currencyRates.update { it + (currency to RateUiState.Loading) }
+            val rate = when (val outcome = getCurrencyRate(currency)) {
+                is Outcome.Success -> RateUiState.Ready(outcome.value)
+                is Outcome.Failure -> RateUiState.Error(outcome.error)
+            }
+            currencyRates.update { it + (currency to rate) }
+        }
+    }
+
+    private suspend fun loadCurrencyHistory(currency: CurrencyCode) {
+        combine(period, attemptsOf(Request.CurrencyHistory(currency)), ::Pair).collectLatest { (period, _) ->
+            currencyHistories.update { it + (currency to LoadedHistory(ChartUiState.Loading, points = null)) }
+            val outcome = getCurrencyHistory(currency, period)
+            val points = (outcome as? Outcome.Success)?.value?.points
+            currencyHistories.update { it + (currency to LoadedHistory(chartOf(outcome), points)) }
+        }
+    }
+
+    private suspend fun chartOf(outcome: Outcome<PriceHistory>): ChartUiState = when (outcome) {
+        is Outcome.Failure -> ChartUiState.Error(outcome.error)
+        is Outcome.Success -> if (outcome.value.points.isEmpty()) {
+            ChartUiState.Empty
+        } else {
+            withContext(chartDispatcher) { ChartUiState.Ready(chartModelBuilder.build(outcome.value, emptyList())) }
+        }
+    }
+
+    private fun metalCard(portfolio: Portfolio, loads: MetalLoads): MetalCardUi {
+        val refresh = loads.refreshes[portfolio.metal]
+        val valuation = portfolio.summary.valuation
+        return MetalCardUi(
+            metal = portfolio.metal,
+            summary = portfolio.summary.toUi(),
+            price = when {
+                valuation != null -> MetalPriceUi.Ready(valuation.rate)
+                refresh is Refresh.Failed -> MetalPriceUi.Error(refresh.error)
+                else -> MetalPriceUi.Loading
+            },
+            chart = loads.charts[portfolio.metal] ?: ChartUiState.Loading,
+        )
+    }
+
+    private fun currencyCard(currency: CurrencyCode, balance: BigDecimal?, loads: CurrencyLoads): CurrencyCardUi {
+        val rate = loads.rates[currency] ?: RateUiState.Loading
+        val perUnit = (rate as? RateUiState.Ready)?.rate?.perUnit
+        val history = loads.histories[currency]
+        return CurrencyCardUi(
+            currency = currency,
+            balance = balance,
+            rate = rate,
+            worth = if (balance != null && perUnit != null) CurrencyMath.worth(balance, perUnit) else null,
+            deviation = perUnit?.let { now -> history?.points?.let { CurrencyMath.deviationFromAverage(now, it) } },
+            chart = history?.chart ?: ChartUiState.Loading,
+        )
+    }
+
+    private fun total(
+        holdings: List<Portfolio>?,
+        balances: Map<CurrencyCode, BigDecimal?>?,
+        currencies: List<CurrencyCardUi>,
+        metalLoads: MetalLoads,
+    ): TotalUi {
+        if (holdings == null || balances == null) return TotalUi.Loading
+        val total = SavingsCalculator.total(
+            metals = holdings,
+            currencies = currencies.map {
+                CurrencyHolding(it.currency, it.balance, (it.rate as? RateUiState.Ready)?.rate?.perUnit)
+            },
+        )
+        val rateStillLoading = total.missingMetals.any { metalLoads.refreshes[it] !is Refresh.Failed } ||
+            total.missingCurrencies.any { currency -> currencies.first { it.currency == currency }.rate !is RateUiState.Error }
+        return if (rateStillLoading) TotalUi.Loading else TotalUi.Ready(total)
+    }
+
+    private fun attemptsOf(request: Request): Flow<Int> = attempts.map { it[request] ?: 0 }.distinctUntilChanged()
+
+    private fun retry(request: Request) {
+        attempts.update { it + (request to (it[request] ?: 0) + 1) }
+    }
+
+    private sealed interface Request {
+        data class MetalRate(val metal: MetalType) : Request
+        data class MetalHistory(val metal: MetalType) : Request
+        data class CurrencyRate(val currency: CurrencyCode) : Request
+        data class CurrencyHistory(val currency: CurrencyCode) : Request
+    }
+
+    private sealed interface Refresh {
+        data object Loading : Refresh
+        data object Done : Refresh
+        data class Failed(val error: DomainError) : Refresh
+    }
+
+    private data class MetalHistoryRequest(
+        val period: HistoryPeriod,
+        val firstPurchaseDate: LocalDate?,
+        val attempt: Int,
+    )
+
+    private data class LoadedHistory(val chart: ChartUiState, val points: List<PricePoint>?)
+
+    private data class MetalLoads(
+        val refreshes: Map<MetalType, Refresh>,
+        val charts: Map<MetalType, ChartUiState>,
+    )
+
+    private data class CurrencyLoads(
+        val rates: Map<CurrencyCode, RateUiState>,
+        val histories: Map<CurrencyCode, LoadedHistory>,
+    )
+
+    private companion object {
+        const val PERIOD_KEY = "dashboard_period"
+    }
+}
