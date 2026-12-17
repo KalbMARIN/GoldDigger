@@ -177,7 +177,7 @@ class DashboardViewModelTest {
         val viewModel = fakes.createViewModel()
         fakes.currency.getRate.calls.forEach { it.respond("3") }
 
-        fakes.refreshMarketRate.calls.single().response.complete(Outcome.Success(Unit))
+        fakes.refreshMarketRate.calls.single().respond("0")
 
         val state = viewModel.state.value
         assertEquals(MetalPriceUi.Error(DomainError.NoData), state.metalCard(MetalType.GOLD).price)
@@ -185,6 +185,18 @@ class DashboardViewModelTest {
 
         viewModel.onAction(DashboardAction.RetryMetal(MetalType.GOLD))
         assertEquals(2, fakes.refreshMarketRate.calls.size)
+    }
+
+    @Test
+    fun `a refreshed metal waits for its rate to reach the holdings`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        val viewModel = fakes.createViewModel()
+
+        fakes.refreshMarketRate.calls.single().response.complete(Outcome.Success(Unit))
+        assertEquals(MetalPriceUi.Loading, viewModel.state.value.metalCard(MetalType.GOLD).price)
+
+        fakes.source.setNbrbRate(MetalType.GOLD, BigDecimal("380"))
+        assertTrue(viewModel.state.value.metalCard(MetalType.GOLD).price is MetalPriceUi.Ready)
     }
 
     @Test

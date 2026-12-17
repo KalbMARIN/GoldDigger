@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -146,7 +147,12 @@ class DashboardViewModel @Inject constructor(
                 }
                 metalRefreshes.update { it + (metal to Refresh.Loading) }
                 val refresh = when (val outcome = refreshMarketRate(metal)) {
-                    is Outcome.Success -> Refresh.Done
+                    is Outcome.Success -> {
+                        // Holdings are valued on another dispatcher; until the new rate reaches
+                        // them, "refreshed but no price" would flash an error.
+                        holdings.first { all -> all?.firstOrNull { it.metal == metal }?.quotes?.nbrb != null }
+                        Refresh.Done
+                    }
                     is Outcome.Failure -> Refresh.Failed(outcome.error)
                 }
                 metalRefreshes.update { it + (metal to refresh) }
