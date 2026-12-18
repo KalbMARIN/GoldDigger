@@ -2,16 +2,15 @@ package com.practicum.golddigger.presentation.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.portfolio.SavingsTotal
@@ -56,7 +56,7 @@ private val OnCard = Color(0xFF1B1A17)
 private val OnCardSecondary = Color(0xFF4A4231)
 private val ChipBackground = Color(0x1F000000)
 private val BarsWidth = 96.dp
-private val BarsHeight = 32.dp
+private val BarsHeight = 36.dp
 private const val SEPARATOR = ", "
 
 /**
@@ -90,6 +90,7 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
             }
             .padding(20.dp),
     ) {
+        // Title with the currency of the sum across from it.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.dashboard_total_title),
@@ -97,44 +98,72 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
                 color = OnCard,
                 modifier = Modifier.weight(1f),
             )
-            if (change != null) Bars(change.bars)
+            Text(
+                text = CURRENCY_BYN,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = OnCard,
+            )
         }
-        Box(modifier = Modifier.heightIn(min = 56.dp).padding(top = 4.dp), contentAlignment = Alignment.CenterStart) {
-            if (ready == null) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), color = OnCard, strokeWidth = 2.dp)
-            } else {
-                Text(text = amountText(ready.total.amount, formats), color = OnCard)
-            }
-        }
-        if (missing != null) {
-            Text(text = missing, style = MaterialTheme.typography.bodySmall, color = OnCardSecondary)
-        }
-        FlowRow(
+        // The sum with the change in percent across from it.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .heightIn(min = 56.dp)
+                .padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (val shown = ready?.change) {
-                is TotalChangeUi.Ready -> {
-                    val rose = shown.amount.signum() >= 0
-                    Chip("${if (rose) "▲" else "▼"} ${formats.percent(shown.percent.abs())}")
-                    Chip("${formats.signedMoney(shown.amount)} $CURRENCY_BYN")
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (ready == null) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp), color = OnCard, strokeWidth = 2.dp)
+                } else {
+                    Text(
+                        text = amountText(ready.total.amount, formats),
+                        color = OnCard,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        // A long sum shrinks rather than pushing the percent off the card.
+                        autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 40.sp),
+                    )
                 }
+            }
+            when (val shown = ready?.change) {
+                is TotalChangeUi.Ready -> Chip(
+                    text = "${if (shown.amount.signum() >= 0) "▲" else "▼"} ${formats.percent(shown.percent.abs())}",
+                    modifier = Modifier.padding(start = 8.dp),
+                )
                 TotalChangeUi.Loading -> CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(16.dp),
                     color = OnCard,
                     strokeWidth = 2.dp,
                 )
                 TotalChangeUi.Unavailable, null -> Unit
             }
         }
+        if (missing != null) {
+            Text(text = missing, style = MaterialTheme.typography.bodySmall, color = OnCardSecondary)
+        }
+        // The change in BYN at the bottom left, the value over the period at the bottom right.
+        if (change != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    Chip("${formats.signedMoney(change.amount)} $CURRENCY_BYN")
+                }
+                Bars(change.bars)
+            }
+        }
     }
 }
 
 @Composable
-private fun Chip(text: String) {
+private fun Chip(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -142,7 +171,7 @@ private fun Chip(text: String) {
         color = OnCard,
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(ChipBackground)
             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -173,19 +202,16 @@ private fun Bars(values: List<BigDecimal>) {
     }
 }
 
-// "28,371.72 BYN" with the kopecks and the currency smaller, as on a banking card.
-@Composable
+// "28,371.72" with the kopecks smaller, as on a banking card; the size is set by the text.
 private fun amountText(amount: BigDecimal?, formats: NumberFormats) = buildAnnotatedString {
     if (amount == null) {
-        withStyle(SpanStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold)) { append(NO_VALUE) }
+        append(NO_VALUE)
         return@buildAnnotatedString
     }
     val text = formats.money(amount.setScale(2, RoundingMode.HALF_UP))
     // The money format always ends in a separator and two digits.
-    val whole = text.dropLast(3)
-    withStyle(SpanStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold)) { append(whole) }
-    withStyle(SpanStyle(fontSize = 24.sp, color = OnCardSecondary)) { append(text.takeLast(3)) }
-    withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) { append(" $CURRENCY_BYN") }
+    append(text.dropLast(3))
+    withStyle(SpanStyle(fontSize = 0.6.em, fontWeight = FontWeight.Normal, color = OnCardSecondary)) { append(text.takeLast(3)) }
 }
 
 @Composable
