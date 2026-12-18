@@ -180,6 +180,25 @@ class CurrencyViewModelTest {
     }
 
     @Test
+    fun `shows the average rate of the period, even before the rate of today`() {
+        val viewModel = fakes.createViewModel()
+
+        fakes.getHistory.calls.single().respond("3.0", "3.2", "3.1")
+
+        assertEquals(0, BigDecimal("3.1").compareTo(viewModel.state.value.average))
+    }
+
+    @Test
+    fun `average of the old period is not shown under a new one`() {
+        val viewModel = fakes.createViewModel()
+        fakes.getHistory.calls.single().respond("3.0", "3.2")
+
+        viewModel.onAction(CurrencyAction.SelectPeriod(HistoryPeriod.MONTH))
+
+        assertNull(viewModel.state.value.average)
+    }
+
+    @Test
     fun `deviation is unknown when the history failed`() {
         val viewModel = fakes.createViewModel()
 

@@ -98,6 +98,7 @@ class CurrencyViewModel @Inject constructor(
                 } else {
                     null
                 },
+                average = (currentHistory?.outcome as? Outcome.Success)?.value?.points?.let(CurrencyMath::average),
                 deviation = currentRate?.let { rateNow ->
                     (currentHistory?.outcome as? Outcome.Success)?.value?.points
                         ?.let { CurrencyMath.deviationFromAverage(rateNow.perUnit, it) }

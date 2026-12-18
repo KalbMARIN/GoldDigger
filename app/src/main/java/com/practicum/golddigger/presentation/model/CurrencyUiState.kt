@@ -15,6 +15,8 @@ data class CurrencyUiState(
     val rate: RateUiState = RateUiState.Loading,
     /** Balance in BYN at the NBRB rate; null without a balance or a rate. */
     val worth: BigDecimal? = null,
+    /** Mean NBRB rate of [period]; null until its history arrives. */
+    val average: BigDecimal? = null,
     /** Current rate against the average of [period], in percent; null when unknown. */
     val deviation: BigDecimal? = null,
     val period: HistoryPeriod = HistoryPeriod.YEAR,

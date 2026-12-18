@@ -58,4 +58,14 @@ class CurrencyMathTest {
     fun `a zero average means no deviation`() {
         assertNull(CurrencyMath.deviationFromAverage(BigDecimal("3.0385"), history("0")))
     }
+
+    @Test
+    fun `average is the arithmetic mean of the period`() {
+        assertSameValue("3.1", CurrencyMath.average(history("3.0", "3.2", "3.1")))
+    }
+
+    @Test
+    fun `average of no history is unknown`() {
+        assertNull(CurrencyMath.average(emptyList()))
+    }
 }
