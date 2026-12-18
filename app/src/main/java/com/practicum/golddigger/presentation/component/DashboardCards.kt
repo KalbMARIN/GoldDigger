@@ -1,29 +1,36 @@
 package com.practicum.golddigger.presentation.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,35 +42,31 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
-import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.portfolio.SavingsTotal
-import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
-import com.practicum.golddigger.presentation.model.ChartUiState
-import com.practicum.golddigger.presentation.model.CurrencyCardUi
-import com.practicum.golddigger.presentation.model.GoldSummaryUi
-import com.practicum.golddigger.presentation.model.MetalCardUi
+import com.practicum.golddigger.presentation.model.CurrencyRowUi
 import com.practicum.golddigger.presentation.model.MetalPriceUi
-import com.practicum.golddigger.presentation.model.ProfitTrend
+import com.practicum.golddigger.presentation.model.MetalRowUi
 import com.practicum.golddigger.presentation.model.RateUiState
 import com.practicum.golddigger.presentation.model.TotalUi
+import com.practicum.golddigger.presentation.model.TrendUi
 import com.practicum.golddigger.presentation.model.labelRes
-import com.practicum.golddigger.presentation.model.messageRes
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-private val CompactChartHeight = 120.dp
 private val CardShape = RoundedCornerShape(16.dp)
+private val TrendWidth = 64.dp
+private val TrendHeight = 28.dp
 private const val DESCRIPTION_SEPARATOR = ", "
 private const val WEIGHT_DECIMALS = 3
 
@@ -108,106 +111,6 @@ private fun missingText(total: SavingsTotal): String? {
         total.amount == null -> stringResource(R.string.dashboard_total_unknown)
         names.isNotEmpty() -> stringResource(R.string.dashboard_total_excluding, names.joinToString(DESCRIPTION_SEPARATOR))
         else -> null
-    }
-}
-
-@Composable
-fun MetalSummaryCard(
-    card: MetalCardUi,
-    onOpen: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val formats = rememberNumberFormats()
-    val name = stringResource(card.metal.labelRes())
-    val summary = card.summary
-    val description = metalDescription(name, card, formats)
-    DashboardCard(
-        description = description,
-        error = (card.price as? MetalPriceUi.Error)?.error ?: (card.chart as? ChartUiState.Error)?.error,
-        onOpen = onOpen,
-        onRetry = onRetry,
-        modifier = modifier,
-        title = name,
-    ) {
-        CompactChart(card.chart)
-        ValueRow(label = stringResource(R.string.dashboard_price)) {
-            when (val price = card.price) {
-                MetalPriceUi.Loading -> SmallProgress()
-                is MetalPriceUi.Error -> ValueText(AnnotatedString(NO_VALUE))
-                is MetalPriceUi.Ready -> ValueText(
-                    buildAnnotatedString {
-                        append(valueWithUnit(formats.money(price.rate.pricePerGram), stringResource(R.string.currency_per_gram)))
-                        withStyle(MaterialTheme.typography.labelSmall.toSpanStyle()) {
-                            append(" (${stringResource(price.rate.source.labelRes())})")
-                        }
-                    },
-                )
-            }
-        }
-        ValueRow(label = stringResource(R.string.currency_balance_label)) {
-            ValueText(
-                buildAnnotatedString {
-                    append(valueWithUnit(stringResource(R.string.weight_grams, formats.weight(summary.totalWeight)), ""))
-                    append(" ≈ ")
-                    append(moneyText(summary.currentWorth, formats))
-                },
-            )
-        }
-        ValueRow(label = stringResource(R.string.dashboard_result)) {
-            ValueText(profitText(summary, formats), color = profitColor(summary.trend))
-        }
-        ValueRow(label = stringResource(R.string.dashboard_break_even)) {
-            ValueText(
-                summary.averagePrice?.let { valueWithUnit(formats.money(it), stringResource(R.string.currency_per_gram)) }
-                    ?: AnnotatedString(NO_VALUE),
-            )
-        }
-    }
-}
-
-@Composable
-fun CurrencySummaryCard(
-    card: CurrencyCardUi,
-    onOpen: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val formats = rememberNumberFormats()
-    val name = stringResource(card.currency.labelRes())
-    val deviation = deviationText(card.deviation)
-    val description = currencyDescription(name, card, deviation, formats)
-    DashboardCard(
-        description = description,
-        error = (card.rate as? RateUiState.Error)?.error ?: (card.chart as? ChartUiState.Error)?.error,
-        onOpen = onOpen,
-        onRetry = onRetry,
-        modifier = modifier,
-        title = name,
-    ) {
-        CompactChart(card.chart)
-        ValueRow(label = stringResource(R.string.currency_rate_label_plain)) {
-            when (val rate = card.rate) {
-                RateUiState.Loading -> SmallProgress()
-                is RateUiState.Error -> ValueText(AnnotatedString(NO_VALUE))
-                is RateUiState.Ready -> ValueText(valueWithUnit(formats.rate(rate.rate.perUnit), CURRENCY_BYN))
-            }
-        }
-        ValueRow(label = stringResource(R.string.currency_balance_label)) {
-            ValueText(
-                buildAnnotatedString {
-                    append(valueWithUnit(formats.money(card.balance), card.currency.name))
-                    append(" ≈ ")
-                    append(moneyText(card.worth, formats))
-                },
-            )
-        }
-        Text(
-            text = deviation,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }
 
@@ -259,61 +162,7 @@ private fun PromptCard(title: String, hint: String, onOpen: () -> Unit, modifier
     }
 }
 
-/**
- * Whole card opens the asset's screen. Its content is read out as one [description], which starts
- * with the [title]; Retry stays a separate target.
- */
-@Composable
-private fun DashboardCard(
-    description: String,
-    error: DomainError?,
-    onOpen: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(colors.surfaceVariant)
-            .gradientBorder(CardShape, colors)
-            .clickable(onClickLabel = stringResource(R.string.dashboard_open), role = Role.Button, onClick = onOpen)
-            .padding(top = 12.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
-    ) {
-        Column(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            content()
-        }
-        if (error != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(error.messageRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onRetry) {
-                    Text(stringResource(R.string.chart_retry), color = colors.primary)
-                }
-            }
-        }
-    }
-}
-
-/** Title of a group of cards with the period of all their charts. */
+/** Title of a group of rows with the period of all their trends. */
 @Composable
 fun SectionHeader(
     title: String,
@@ -338,72 +187,207 @@ fun SectionHeader(
     }
 }
 
+/** Rows of assets in one card. */
 @Composable
-private fun CompactChart(state: ChartUiState) {
+fun AssetList(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(colors.surfaceVariant)
+            .gradientBorder(CardShape, colors),
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun MetalRow(row: MetalRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () -> Unit) {
+    val formats = rememberNumberFormats()
+    val name = stringResource(row.metal.labelRes())
+    val worth = row.summary.currentWorth
+    AssetRow(
+        name = name,
+        holding = stringResource(R.string.weight_grams, formats.weight(row.summary.totalWeight)),
+        worth = worth,
+        worthLoading = worth == null && row.price is MetalPriceUi.Loading,
+        trend = row.trend,
+        hasError = row.hasError,
+        divided = divided,
+        description = listOfNotNull(
+            name,
+            gramsDescription(row.summary.totalWeight, formats),
+            worthDescription(worth, loading = row.price is MetalPriceUi.Loading, formats),
+            trendDescription(row.trend, formats),
+        ).joinToString(DESCRIPTION_SEPARATOR),
+        onOpen = onOpen,
+        onRetry = onRetry,
+    )
+}
+
+@Composable
+fun CurrencyRow(row: CurrencyRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () -> Unit) {
+    val formats = rememberNumberFormats()
+    val name = stringResource(row.currency.labelRes())
+    val balance = "${formats.money(row.balance)} ${row.currency.name}"
+    AssetRow(
+        name = name,
+        holding = balance,
+        worth = row.worth,
+        worthLoading = row.rate is RateUiState.Loading,
+        trend = row.trend,
+        hasError = row.hasError,
+        divided = divided,
+        description = listOfNotNull(
+            name,
+            balance,
+            worthDescription(row.worth, loading = row.rate is RateUiState.Loading, formats),
+            trendDescription(row.trend, formats),
+        ).joinToString(DESCRIPTION_SEPARATOR),
+        onOpen = onOpen,
+        onRetry = onRetry,
+    )
+}
+
+/**
+ * One asset: what it is and how much of it there is, how its price moved over the period, and its
+ * value, under a line when it is [divided] from the row above. The whole row opens the asset's
+ * screen and is read out as one [description]; Retry, shown when something failed to load, is a
+ * separate target.
+ */
+@Composable
+private fun AssetRow(
+    name: String,
+    holding: String,
+    worth: BigDecimal?,
+    worthLoading: Boolean,
+    trend: TrendUi,
+    hasError: Boolean,
+    divided: Boolean,
+    description: String,
+    onOpen: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val formats = rememberNumberFormats()
+    if (divided) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .height(CompactChartHeight),
-        contentAlignment = Alignment.Center,
+            .clickable(onClickLabel = stringResource(R.string.dashboard_open), role = Role.Button, onClick = onOpen)
+            .heightIn(min = 64.dp)
+            .padding(start = 16.dp, end = if (hasError) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        when (state) {
-            ChartUiState.Loading -> CircularProgressIndicator(
-                modifier = Modifier.size(28.dp),
-                color = colors.primary,
-                strokeWidth = 3.dp,
-            )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clearAndSetSemantics { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = holding,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TrendLine(trend)
+            Column(modifier = Modifier.widthIn(min = 88.dp), horizontalAlignment = Alignment.End) {
+                Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                    if (worthLoading) {
+                        SmallProgress()
+                    } else {
+                        Text(text = moneyText(worth, formats), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                    }
+                }
+                Text(
+                    text = changeText(trend, formats),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = changeColor(trend),
+                )
+            }
+        }
+        if (hasError) {
+            IconButton(onClick = onRetry) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_refresh),
+                    contentDescription = stringResource(R.string.dashboard_retry, name),
+                    tint = colors.primary,
+                )
+            }
+        }
+    }
+}
 
-            ChartUiState.Empty -> ChartNote(stringResource(R.string.chart_empty))
-            is ChartUiState.Error -> ChartNote(stringResource(R.string.dashboard_chart_unavailable))
-            is ChartUiState.Ready -> PriceGraph(
-                model = state.model,
-                averageLabel = null,
-                modifier = Modifier.fillMaxSize(),
+/** The price over the period as a line, coloured by where it ended against where it started. */
+@Composable
+private fun TrendLine(trend: TrendUi) {
+    Box(modifier = Modifier.size(TrendWidth, TrendHeight), contentAlignment = Alignment.Center) {
+        when (trend) {
+            TrendUi.Loading -> SmallProgress()
+            TrendUi.Empty, is TrendUi.Error -> Text(
+                text = NO_VALUE,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            is TrendUi.Ready -> Sparkline(trend.points, changeColor(trend))
         }
     }
 }
 
 @Composable
-private fun ChartNote(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun ValueRow(label: String, value: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 8.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        value()
+private fun Sparkline(points: List<BigDecimal>, color: Color) {
+    Canvas(modifier = Modifier.size(TrendWidth, TrendHeight)) {
+        if (points.size < 2) return@Canvas
+        val values = points.map { it.toFloat() }
+        val min = values.min()
+        val span = (values.max() - min).takeIf { it > 0f } ?: 1f
+        val stroke = 1.5.dp.toPx()
+        val usable = size.height - stroke
+        val path = Path()
+        values.forEachIndexed { index, value ->
+            val point = Offset(
+                x = size.width * index / (values.size - 1),
+                // A flat period draws a line through the middle.
+                y = if (values.max() == min) size.height / 2 else stroke / 2 + usable * (1f - (value - min) / span),
+            )
+            if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+        }
+        drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
-@Composable
-private fun ValueText(text: AnnotatedString, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = color,
-        textAlign = TextAlign.End,
-    )
+private fun changeText(trend: TrendUi, formats: NumberFormats): String {
+    val change = (trend as? TrendUi.Ready)?.change ?: return NO_VALUE
+    // A change that rounds to zero is shown without a sign rather than as "-0.0%".
+    return if (isRoundedZero(change)) formats.percent(BigDecimal.ZERO) else formats.signedPercent(change)
 }
+
+@Composable
+private fun changeColor(trend: TrendUi): Color {
+    val change = (trend as? TrendUi.Ready)?.change
+    return when {
+        change == null || isRoundedZero(change) -> MaterialTheme.colorScheme.onSurfaceVariant
+        change.signum() > 0 -> GoldDiggerTheme.colors.gain
+        else -> GoldDiggerTheme.colors.loss
+    }
+}
+
+// The sign and colour follow the number shown, which is rounded to one decimal.
+private fun isRoundedZero(value: BigDecimal): Boolean = value.setScale(1, RoundingMode.HALF_UP).signum() == 0
 
 @Composable
 private fun SmallProgress() {
@@ -412,15 +396,6 @@ private fun SmallProgress() {
         color = MaterialTheme.colorScheme.primary,
         strokeWidth = 2.dp,
     )
-}
-
-@Composable
-private fun valueWithUnit(value: String, unit: String): AnnotatedString = buildAnnotatedString {
-    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(value) }
-    if (unit.isNotEmpty()) {
-        append(" ")
-        withStyle(MaterialTheme.typography.labelSmall.toSpanStyle()) { append(unit) }
-    }
 }
 
 @Composable
@@ -439,53 +414,24 @@ private fun moneyText(
 }
 
 @Composable
-private fun profitText(summary: GoldSummaryUi, formats: NumberFormats): AnnotatedString {
-    val profit = summary.profit ?: return AnnotatedString(NO_VALUE)
-    return buildAnnotatedString {
-        append(valueWithUnit(formats.signedMoney(profit), CURRENCY_BYN))
-        summary.profitPercent?.let { append(" (${formats.signedPercent(it)})") }
-    }
+@ReadOnlyComposable
+private fun worthDescription(worth: BigDecimal?, loading: Boolean, formats: NumberFormats): String = when {
+    worth != null -> "${formats.money(worth)} $CURRENCY_BYN"
+    loading -> stringResource(R.string.dashboard_a11y_loading)
+    else -> stringResource(R.string.dashboard_a11y_no_price)
 }
 
-@Composable
-private fun profitColor(trend: ProfitTrend): Color = when (trend) {
-    ProfitTrend.GAIN -> GoldDiggerTheme.colors.gain
-    ProfitTrend.LOSS -> GoldDiggerTheme.colors.loss
-    ProfitTrend.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-private fun RateSource.labelRes(): Int = when (this) {
-    RateSource.BANK_BUYBACK -> R.string.dashboard_source_bank
-    RateSource.NBRB -> R.string.dashboard_source_nbrb
-}
-
-// "Gold, 60 grams, 21,830.00 BYN, minus 11.4%, break-even at 410.64 BYN per gram"
+// "up 2.9% over the period"
 @Composable
 @ReadOnlyComposable
-private fun metalDescription(name: String, card: MetalCardUi, formats: NumberFormats): String {
-    val summary = card.summary
-    val worth = summary.currentWorth
-    val percent = summary.profitPercent
-    val parts = listOfNotNull(
-        name,
-        gramsDescription(summary.totalWeight, formats),
-        when {
-            worth != null -> "${formats.money(worth)} $CURRENCY_BYN"
-            card.price is MetalPriceUi.Loading -> stringResource(R.string.dashboard_a11y_loading)
-            else -> stringResource(R.string.dashboard_a11y_no_price)
-        },
-        percent?.let {
-            // The sign is said only when the rounded number is not zero, as on screen.
-            val shown = formats.percent(it.abs())
-            when {
-                shown == formats.percent(BigDecimal.ZERO) -> shown
-                it.signum() > 0 -> stringResource(R.string.dashboard_a11y_plus, shown)
-                else -> stringResource(R.string.dashboard_a11y_minus, shown)
-            }
-        },
-        summary.averagePrice?.let { stringResource(R.string.dashboard_a11y_break_even, formats.money(it)) },
-    )
-    return parts.joinToString(DESCRIPTION_SEPARATOR)
+private fun trendDescription(trend: TrendUi, formats: NumberFormats): String? {
+    val change = (trend as? TrendUi.Ready)?.change ?: return null
+    val shown = formats.percent(change.abs())
+    return when {
+        isRoundedZero(change) -> stringResource(R.string.dashboard_a11y_unchanged)
+        change.signum() > 0 -> stringResource(R.string.dashboard_a11y_up, shown)
+        else -> stringResource(R.string.dashboard_a11y_down, shown)
+    }
 }
 
 @Composable
@@ -500,24 +446,4 @@ private fun gramsDescription(weight: BigDecimal, formats: NumberFormats): String
     } else {
         stringResource(R.string.dashboard_a11y_grams_fraction, text)
     }
-}
-
-// "US dollar, NBRB rate 3.0385 BYN, 500.00 USD, 1,519.25 BYN, 1.2% above the average for the period"
-@Composable
-@ReadOnlyComposable
-private fun currencyDescription(name: String, card: CurrencyCardUi, deviation: String, formats: NumberFormats): String {
-    val rate = card.rate
-    val balance = card.balance
-    val parts = listOfNotNull(
-        name,
-        when (rate) {
-            RateUiState.Loading -> stringResource(R.string.dashboard_a11y_loading)
-            is RateUiState.Error -> stringResource(R.string.dashboard_a11y_no_rate)
-            is RateUiState.Ready -> stringResource(R.string.dashboard_a11y_rate, formats.rate(rate.rate.perUnit))
-        },
-        "${formats.money(balance)} ${card.currency.name}",
-        card.worth?.let { "${formats.money(it)} $CURRENCY_BYN" },
-        deviation.takeIf { it != NO_VALUE },
-    )
-    return parts.joinToString(DESCRIPTION_SEPARATOR)
 }

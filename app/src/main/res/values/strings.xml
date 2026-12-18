@@ -116,12 +116,6 @@
     <string name="dashboard_total_title">Total savings</string>
     <string name="dashboard_total_excluding">Excluding (no rate): %1$s</string>
     <string name="dashboard_total_unknown">No rates to value the savings</string>
-    <string name="dashboard_price">Price</string>
-    <string name="dashboard_source_bank">bank buyback</string>
-    <string name="dashboard_source_nbrb">NBRB</string>
-    <string name="dashboard_result">Result</string>
-    <string name="dashboard_break_even">Break-even at</string>
-    <string name="dashboard_chart_unavailable">Chart unavailable</string>
     <string name="dashboard_open">Open</string>
     <string name="dashboard_add_first_purchase">Add your first purchase</string>
     <string name="dashboard_add_first_purchase_hint">Track gold, silver and platinum at NBRB prices</string>
@@ -132,11 +126,11 @@
         <item quantity="other">%1$s grams</item>
     </plurals>
     <string name="dashboard_a11y_grams_fraction">%1$s grams</string>
-    <string name="dashboard_a11y_plus">plus %1$s</string>
-    <string name="dashboard_a11y_minus">minus %1$s</string>
-    <string name="dashboard_a11y_break_even">break-even at %1$s BYN per gram</string>
     <string name="dashboard_a11y_no_price">no price</string>
-    <string name="dashboard_a11y_rate">NBRB rate %1$s BYN</string>
-    <string name="dashboard_a11y_no_rate">no rate</string>
     <string name="dashboard_a11y_loading">loading</string>
+    <string name="dashboard_assets">Assets</string>
+    <string name="dashboard_retry">Retry %1$s</string>
+    <string name="dashboard_a11y_up">up %1$s over the period</string>
+    <string name="dashboard_a11y_down">down %1$s over the period</string>
+    <string name="dashboard_a11y_unchanged">no change over the period</string>
 </resources>

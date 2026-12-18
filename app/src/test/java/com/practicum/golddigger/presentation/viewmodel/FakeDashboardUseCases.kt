@@ -9,7 +9,6 @@ import com.practicum.golddigger.domain.repository.PurchaseRepository
 import com.practicum.golddigger.domain.result.Outcome
 import com.practicum.golddigger.domain.usecase.ObserveHoldingsUseCaseImpl
 import com.practicum.golddigger.domain.usecase.ObserveValuationRateUseCase
-import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.math.BigDecimal
@@ -70,8 +69,6 @@ class FakeDashboardUseCases {
         observeBalance = currency.observeBalance,
         getCurrencyRate = currency.getRate,
         getCurrencyHistory = currency.getHistory,
-        chartModelBuilder = ChartModelBuilder(),
-        chartDispatcher = UnconfinedTestDispatcher(),
         clock = clock,
         savedStateHandle = savedStateHandle,
     )

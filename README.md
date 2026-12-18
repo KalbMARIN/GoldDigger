@@ -7,7 +7,7 @@ how the market price moved against what you paid.
 
 <p align="center">
   <img src="screenshots/06_dashboard.png" width="24%" alt="Dashboard" />
-  <img src="screenshots/07_dashboard_currencies.png" width="24%" alt="Swiped cards with their own period" />
+  <img src="screenshots/07_dashboard_currencies.png" width="24%" alt="Dashboard over one year" />
   <img src="screenshots/08_currency.png" width="24%" alt="Currency balance and rate" />
 </p>
 
@@ -21,16 +21,14 @@ how the market price moved against what you paid.
 
 ## Features
 
-- **Dashboard.** The start screen shows the total of all savings in BYN, then a Metals and a
-  Currencies section. Each section is a row of cards swiped one at a time, with the next card
-  peeking at the edge: one card per metal you bought and per currency you hold. A section has its
-  own chart period (1M, 6M, 1Y or all time) next to its title; the period and the card in view are
-  kept after rotation and after the system closes the app. A metal card shows the price with its
-  source, how much you hold and what it is worth, the profit or loss and the break-even price; a
-  currency card shows the NBRB rate, the balance and how far today's rate is above or below the
-  average for the period. The total names the assets it leaves out for lack of a rate. Each card
-  loads on its own with its own Retry, rates are refreshed when you come back to the screen, and a
-  tap opens the card's metal or currency.
+- **Dashboard.** The start screen shows the total of all savings in BYN and, under it, one list
+  of everything you hold: a row for every metal you bought and every currency you keep. A row
+  shows how much you have, what it is worth in BYN, and a small NBRB chart with how much the price
+  moved over the period chosen above the list (1M, 6M, 1Y or all time; kept after rotation and
+  after the system closes the app). The total names the assets it leaves out for lack of a rate.
+  Each row loads on its own with its own Retry, rates are refreshed when you come back to the
+  screen, and a tap opens the metal or currency, where the profit, break-even price and full
+  chart are.
 - **Currencies.** Keep a US dollar and a euro balance, valued at the NBRB rate, with the rate
   history for the same periods as the metals.
 - **Three metals.** A separate portfolio for gold, silver and platinum, switched at the top of the screen.

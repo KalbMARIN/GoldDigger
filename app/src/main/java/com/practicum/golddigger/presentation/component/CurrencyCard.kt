@@ -124,9 +124,8 @@ private fun RateRows(state: CurrencyUiState, onRetryRate: () -> Unit) {
     }
 }
 
-/** "1.2% above the average for the period", or "—" when unknown. */
 @Composable
-fun deviationText(deviation: BigDecimal?): String {
+private fun deviationText(deviation: BigDecimal?): String {
     val formats = rememberNumberFormats()
     val shown = deviation?.let { formats.percent(it.abs()) }
     return when {

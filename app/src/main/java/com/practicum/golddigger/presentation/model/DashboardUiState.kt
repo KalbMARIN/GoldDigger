@@ -12,6 +12,8 @@ import java.math.BigDecimal
 @Immutable
 data class DashboardUiState(
     val total: TotalUi = TotalUi.Loading,
+    /** Period of every trend on the screen. */
+    val period: HistoryPeriod = HistoryPeriod.MONTH,
     val metals: MetalsUi = MetalsUi.Loading,
     val currencies: CurrenciesUi = CurrenciesUi.Loading,
 )
@@ -24,7 +26,7 @@ sealed interface TotalUi {
     data class Ready(val total: SavingsTotal) : TotalUi
 }
 
-/** Metal cards, one per metal with purchases, swiped through one at a time. */
+/** A row for every metal with purchases. */
 @Immutable
 sealed interface MetalsUi {
     data object Loading : MetalsUi
@@ -32,18 +34,10 @@ sealed interface MetalsUi {
     /** No purchases of any metal: the dashboard offers to add the first one. */
     data object NoPurchases : MetalsUi
 
-    data class Ready(
-        val cards: List<MetalCardUi>,
-        /** Metal of the card in view. */
-        val selected: MetalType,
-        /** Period of every metal chart. */
-        val period: HistoryPeriod,
-    ) : MetalsUi {
-        val selectedIndex: Int get() = cards.indexOfFirst { it.metal == selected }.coerceAtLeast(0)
-    }
+    data class Ready(val rows: List<MetalRowUi>) : MetalsUi
 }
 
-/** Currency cards, one per currency with a balance, swiped through one at a time. */
+/** A row for every currency with a balance. */
 @Immutable
 sealed interface CurrenciesUi {
     data object Loading : CurrenciesUi
@@ -51,25 +45,17 @@ sealed interface CurrenciesUi {
     /** No balance in any currency: the dashboard offers to add one. */
     data object NoBalances : CurrenciesUi
 
-    data class Ready(
-        val cards: List<CurrencyCardUi>,
-        /** Currency of the card in view. */
-        val selected: CurrencyCode,
-        /** Period of every currency chart. */
-        val period: HistoryPeriod,
-    ) : CurrenciesUi {
-        val selectedIndex: Int get() = cards.indexOfFirst { it.currency == selected }.coerceAtLeast(0)
-    }
+    data class Ready(val rows: List<CurrencyRowUi>) : CurrenciesUi
 }
 
 @Immutable
-data class MetalCardUi(
+data class MetalRowUi(
     val metal: MetalType,
     val summary: GoldSummaryUi,
     val price: MetalPriceUi,
-    val chart: ChartUiState,
+    val trend: TrendUi,
 ) {
-    val hasError: Boolean get() = price is MetalPriceUi.Error || chart is ChartUiState.Error
+    val hasError: Boolean get() = price is MetalPriceUi.Error || trend is TrendUi.Error
 }
 
 @Immutable
@@ -82,30 +68,39 @@ sealed interface MetalPriceUi {
 }
 
 @Immutable
-data class CurrencyCardUi(
+data class CurrencyRowUi(
     val currency: CurrencyCode,
     /** Amount the user holds. */
     val balance: BigDecimal,
     val rate: RateUiState = RateUiState.Loading,
-    /** Balance in BYN at the NBRB rate; null without a balance or a rate. */
+    /** Balance in BYN at the NBRB rate; null without a rate. */
     val worth: BigDecimal? = null,
-    /** Current rate against the average of the period, in percent; null when unknown. */
-    val deviation: BigDecimal? = null,
-    val chart: ChartUiState = ChartUiState.Loading,
+    val trend: TrendUi = TrendUi.Loading,
 ) {
-    val hasError: Boolean get() = rate is RateUiState.Error || chart is ChartUiState.Error
+    val hasError: Boolean get() = rate is RateUiState.Error || trend is TrendUi.Error
+}
+
+/** How the NBRB price moved over the period: the points of a small chart and the change. */
+@Immutable
+sealed interface TrendUi {
+    data object Loading : TrendUi
+
+    /** NBRB has no prices for the period. */
+    data object Empty : TrendUi
+
+    data class Error(val error: DomainError) : TrendUi
+
+    data class Ready(
+        val points: List<BigDecimal>,
+        /** From the first point to the last, in percent; null when it cannot be told. */
+        val change: BigDecimal?,
+    ) : TrendUi
 }
 
 sealed interface DashboardAction {
     /** The screen came into view: on return after a while, rates are asked for again. */
     data object ScreenShown : DashboardAction
-    /** The metal card swiped into view. */
-    data class SelectMetal(val metal: MetalType) : DashboardAction
-    data class SelectMetalPeriod(val period: HistoryPeriod) : DashboardAction
-    /** The currency card swiped into view. */
-    data class SelectCurrency(val currency: CurrencyCode) : DashboardAction
-    data class SelectCurrencyPeriod(val period: HistoryPeriod) : DashboardAction
-
+    data class SelectPeriod(val period: HistoryPeriod) : DashboardAction
     data class RetryMetal(val metal: MetalType) : DashboardAction
     data class RetryCurrency(val currency: CurrencyCode) : DashboardAction
 }

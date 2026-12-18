@@ -1,21 +1,20 @@
 package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.test.espresso.Espresso
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.CurrencyCode
@@ -54,7 +53,7 @@ class NavigationTest {
     }
 
     @Test
-    fun metalCardOpensMetalsScreenOnThatMetal() {
+    fun metalRowOpensMetalsScreenOnThatMetal() {
         store(MetalType.SILVER)
 
         card(R.string.metal_silver).performScrollTo().performClick()
@@ -65,13 +64,13 @@ class NavigationTest {
     }
 
     @Test
-    fun metalCardsComeOnlyForMetalsWithPurchasesAndSwipeToTheNextOne() {
+    fun rowsComeOnlyForMetalsWithPurchasesAndOpenTheirOwnMetal() {
         store(MetalType.GOLD)
         store(MetalType.PLATINUM)
-        card(R.string.metal_gold).performScrollTo().performTouchInput { swipeLeft() }
+        card(R.string.metal_gold)
         composeRule.onNode(cardMatcher(R.string.metal_silver)).assertDoesNotExist()
 
-        card(R.string.metal_platinum).assertIsDisplayed().performClick()
+        card(R.string.metal_platinum).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.metal_platinum)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsNotSelected()
@@ -107,12 +106,12 @@ class NavigationTest {
     }
 
     @Test
-    fun swipedCurrencyCardOpensItsCurrency() {
+    fun currencyRowOpensItsCurrency() {
         storeBalance(CurrencyCode.USD)
         storeBalance(CurrencyCode.EUR)
-        card(R.string.currency_usd).performScrollTo().performTouchInput { swipeLeft() }
+        card(R.string.currency_usd)
 
-        card(R.string.currency_eur).assertIsDisplayed().performClick()
+        card(R.string.currency_eur).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.currency_eur)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsNotSelected()
@@ -136,14 +135,20 @@ class NavigationTest {
         composeRule.onNodeWithContentDescription(string(R.string.navigate_back)).assertDoesNotExist()
     }
 
-    /** A dashboard card is read out as one description that starts with the asset's name. */
+    /** A dashboard row is read out as one description that starts with the asset's name. */
     private fun card(@StringRes name: Int): SemanticsNodeInteraction {
         val matcher = cardMatcher(name)
         awaitNode(matcher)
         return composeRule.onNode(matcher)
     }
 
-    private fun cardMatcher(@StringRes name: Int) = hasContentDescription(string(name), substring = true) and hasClickAction()
+    // Starts with the name, so the row's Retry button ("Retry Gold") is not taken for the row.
+    private fun cardMatcher(@StringRes name: Int): SemanticsMatcher {
+        val prefix = string(name) + ","
+        return SemanticsMatcher("row of ${string(name)}") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(prefix) }
+        } and hasClickAction()
+    }
 
     // Purchases reach the screen from Room through background dispatchers that waitForIdle does not track.
     private fun awaitNode(matcher: SemanticsMatcher) {
