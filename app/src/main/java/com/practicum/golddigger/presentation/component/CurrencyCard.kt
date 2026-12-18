@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -117,11 +118,11 @@ private fun RateTile(state: CurrencyUiState, onRetryRate: () -> Unit, modifier: 
         }
         // The average comes with the chart's history, so it shows even while the rate of today fails.
         state.average?.let { average ->
-            val deviation = state.deviation?.let { signedPercent(it, formats) }
-            Caption(
-                listOfNotNull(stringResource(R.string.currency_average, formats.rate(average)), deviation)
-                    .joinToString(" · "),
-            )
+            // On a narrow screen the gap moves under the average as a whole, never split from it.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Caption(stringResource(R.string.currency_average, formats.rate(average)))
+                state.deviation?.let { Caption(signedPercent(it, formats)) }
+            }
         }
     }
 }
