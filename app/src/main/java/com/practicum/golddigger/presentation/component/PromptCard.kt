@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +42,8 @@ fun PromptCard(title: String, hint: String, onClick: () -> Unit, modifier: Modif
             .clip(CardShape)
             .background(colors.surfaceVariant)
             .gradientBorder(CardShape, colors)
-            .clickable(role = Role.Button, onClick = onClick)
+            // The default ripple takes the content color, which is barely seen on this dark card.
+            .clickable(interactionSource = null, indication = ripple(color = colors.primary), role = Role.Button, onClick = onClick)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
