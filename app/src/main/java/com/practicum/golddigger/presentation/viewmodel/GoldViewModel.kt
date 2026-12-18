@@ -252,9 +252,11 @@ class GoldViewModel @Inject constructor(
         }
     }
 
+    // An unsaved new purchase is put aside while another one is edited and comes back afterwards.
     private fun openEditSheet(purchase: Purchase) {
         flags.update {
             it.copy(
+                draft = if (it.addSheet.isEditing) it.draft else it.addSheet.copy(isSheetVisible = false),
                 addSheet = AddGoldState(
                     weight = rateInputText(purchase.weightGrams),
                     price = rateInputText(purchase.pricePerGram),
@@ -268,7 +270,7 @@ class GoldViewModel @Inject constructor(
 
     private fun closeAddSheet() {
         if (flags.value.addSheet.isEditing) {
-            flags.update { it.copy(addSheet = newAddSheet()) }
+            flags.update(::finishEditing)
         } else {
             updateAddSheet { it.copy(isSheetVisible = false) }
         }
@@ -296,7 +298,9 @@ class GoldViewModel @Inject constructor(
                 addPurchase(metal, weight, price, sheet.date)
             }
             outcome
-                .onSuccess { flags.update { it.copy(addSheet = newAddSheet()) } }
+                .onSuccess {
+                    flags.update { if (editing != null) finishEditing(it) else it.copy(addSheet = newAddSheet()) }
+                }
                 .onFailure { error ->
                     updateAddSheet { it.copy(isSaving = false) }
                     showError(error)
@@ -380,12 +384,15 @@ class GoldViewModel @Inject constructor(
 
     private fun newAddSheet() = AddGoldState(date = LocalDate.now(clock))
 
+    private fun finishEditing(flags: ScreenFlags) = flags.copy(addSheet = flags.draft ?: newAddSheet(), draft = null)
+
     private companion object {
         const val SELECTED_METAL_KEY = "selected_metal"
     }
 
     private data class ScreenFlags(
         val addSheet: AddGoldState,
+        val draft: AddGoldState? = null,
         val isPriceDialogOpen: Boolean = false,
         val isPriceLoading: Boolean = false,
         val isGraphView: Boolean = false,

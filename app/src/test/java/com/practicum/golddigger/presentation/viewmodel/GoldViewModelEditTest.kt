@@ -5,6 +5,7 @@ import com.practicum.golddigger.MainDispatcherRule
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Purchase
 import com.practicum.golddigger.domain.result.DomainError
+import com.practicum.golddigger.presentation.model.AddGoldState
 import com.practicum.golddigger.presentation.model.GoldAction
 import com.practicum.golddigger.presentation.model.GoldEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -234,5 +235,44 @@ class GoldViewModelEditTest {
         assertEquals("", sheet.weight)
         assertEquals("", sheet.price)
         assertEquals(TODAY, sheet.date)
+    }
+
+    @Test
+    fun `closing an edit brings back the unsaved new purchase`() = runTest {
+        val viewModel = fakesWith(gold).createViewModel()
+        viewModel.typeDraftAndHide()
+        viewModel.onAction(GoldAction.EditPurchase(gold))
+        viewModel.onAction(GoldAction.CloseAddSheet)
+
+        viewModel.onAction(GoldAction.OpenAddSheet)
+
+        viewModel.state.value.addSheet.assertDraft()
+    }
+
+    @Test
+    fun `saving an edit brings back the unsaved new purchase`() = runTest {
+        val viewModel = fakesWith(gold).createViewModel()
+        viewModel.typeDraftAndHide()
+        viewModel.onAction(GoldAction.EditPurchase(gold))
+        viewModel.onAction(GoldAction.SavePurchase)
+
+        viewModel.onAction(GoldAction.OpenAddSheet)
+
+        viewModel.state.value.addSheet.assertDraft()
+    }
+
+    private fun GoldViewModel.typeDraftAndHide() {
+        onAction(GoldAction.OpenAddSheet)
+        onAction(GoldAction.OnWeightChanged("3"))
+        onAction(GoldAction.OnPriceChanged("150"))
+        onAction(GoldAction.CloseAddSheet)
+    }
+
+    private fun AddGoldState.assertDraft() {
+        assertTrue(isSheetVisible)
+        assertFalse(isEditing)
+        assertEquals("3", weight)
+        assertEquals("150", price)
+        assertEquals(TODAY, date)
     }
 }
