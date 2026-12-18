@@ -103,6 +103,7 @@
     <string name="currency_cny">CNY</string>
     <string name="currency_balance_label">Total</string>
     <string name="currency_balance_add">Add amount</string>
+    <string name="currency_empty_hint">Enter how much %1$s you have to see its worth at the NBRB rate</string>
     <string name="currency_balance_edit">Edit amount</string>
     <string name="currency_rate_label_plain">NBRB rate</string>
     <string name="currency_rate_date">on %1$s</string>

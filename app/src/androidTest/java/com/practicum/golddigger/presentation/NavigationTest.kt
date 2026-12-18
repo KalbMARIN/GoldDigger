@@ -103,7 +103,19 @@ class NavigationTest {
         composeRule.onNodeWithText(string(R.string.dashboard_add_currency)).performScrollTo().performClick()
 
         composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsSelected()
-        composeRule.onNodeWithText(string(R.string.currency_balance_label)).assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.currency_empty_hint, "USD"))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun currencyWithoutAmountOffersToAddIt() {
+        awaitNode(hasText(string(R.string.dashboard_add_currency)))
+        composeRule.onNodeWithText(string(R.string.dashboard_add_currency)).performScrollTo().performClick()
+
+        composeRule.onNodeWithText(string(R.string.currency_balance_add)).performClick()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.currency_add_sheet_title, "USD"))
+            .assertIsDisplayed()
     }
 
     @Test

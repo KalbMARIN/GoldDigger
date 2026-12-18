@@ -48,11 +48,20 @@ private val TileShape = RoundedCornerShape(16.dp)
 fun CurrencyCard(
     state: CurrencyUiState,
     onEditBalance: () -> Unit,
+    onAddBalance: () -> Unit,
     onRetryRate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TotalTile(state, onEditBalance)
+        if (state.balance == null) {
+            PromptCard(
+                title = stringResource(R.string.currency_balance_add),
+                hint = stringResource(R.string.currency_empty_hint, state.selected.name),
+                onClick = onAddBalance,
+            )
+        } else {
+            TotalTile(state.selected.name, state.balance, onEditBalance)
+        }
         // Both halves take the height of the taller one, so they line up as one row.
         Row(
             modifier = Modifier
@@ -67,9 +76,8 @@ fun CurrencyCard(
 }
 
 @Composable
-private fun TotalTile(state: CurrencyUiState, onEditBalance: () -> Unit) {
+private fun TotalTile(currency: String, balance: BigDecimal, onEditBalance: () -> Unit) {
     val formats = rememberNumberFormats()
-    val balance = state.balance
     Tile(
         label = stringResource(R.string.currency_balance_label),
         modifier = Modifier
@@ -77,22 +85,13 @@ private fun TotalTile(state: CurrencyUiState, onEditBalance: () -> Unit) {
             .clip(TileShape)
             .clickable(onClickLabel = stringResource(R.string.currency_balance_edit), role = Role.Button, onClick = onEditBalance),
     ) {
-        if (balance == null) {
-            Text(
-                text = stringResource(R.string.currency_balance_add),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            CurrencyText(
-                amount = formats.money(balance),
-                currency = state.selected.name,
-                amountStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                currencyStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        CurrencyText(
+            amount = formats.money(balance),
+            currency = currency,
+            amountStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            currencyStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

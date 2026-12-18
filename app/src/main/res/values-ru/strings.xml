@@ -109,6 +109,7 @@
     <string name="currency_cny">CNY</string>
     <string name="currency_balance_label">Всего</string>
     <string name="currency_balance_add">Добавить сумму</string>
+    <string name="currency_empty_hint">Укажите, сколько у вас %1$s, чтобы видеть стоимость по курсу НБРБ</string>
     <string name="currency_balance_edit">Изменить сумму</string>
     <string name="currency_rate_label_plain">Курс НБРБ</string>
     <string name="currency_rate_date">на %1$s</string>

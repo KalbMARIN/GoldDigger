@@ -78,7 +78,7 @@ fun AddFirstPurchaseCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     PromptCard(
         title = stringResource(R.string.dashboard_add_first_purchase),
         hint = stringResource(R.string.dashboard_add_first_purchase_hint),
-        onOpen = onOpen,
+        onClick = onOpen,
         modifier = modifier,
     )
 }
@@ -88,37 +88,9 @@ fun AddCurrencyCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     PromptCard(
         title = stringResource(R.string.dashboard_add_currency),
         hint = stringResource(R.string.dashboard_add_currency_hint),
-        onOpen = onOpen,
+        onClick = onOpen,
         modifier = modifier,
     )
-}
-
-@Composable
-private fun PromptCard(title: String, hint: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(colors.surfaceVariant)
-            .gradientBorder(CardShape, colors)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 48.dp)
-            .padding(16.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.primary,
-        )
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
 }
 
 /** Title of a group of rows with the period of all their trends. */
