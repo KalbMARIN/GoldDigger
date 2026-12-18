@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -267,16 +266,18 @@ private fun AssetRow(
             Column(modifier = Modifier.widthIn(min = ValueWidth), horizontalAlignment = Alignment.End) {
                 Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (worthLoading) {
-                        SmallProgress()
+                        ShimmerBlock(colors.onSurface, Modifier.size(width = 88.dp, height = 16.dp))
                     } else {
                         Text(text = moneyText(worth, formats), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                     }
                 }
-                Text(
-                    text = changeText(trend, formats),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = changeColor(trend),
-                )
+                Box(modifier = Modifier.heightIn(min = 18.dp), contentAlignment = Alignment.CenterEnd) {
+                    if (trend == TrendUi.Loading) {
+                        ShimmerBlock(colors.onSurface, Modifier.size(width = 44.dp, height = 12.dp))
+                    } else {
+                        Text(text = changeText(trend, formats), style = MaterialTheme.typography.bodySmall, color = changeColor(trend))
+                    }
+                }
             }
         }
         if (hasError) {
@@ -322,7 +323,11 @@ private fun CurrencyCode.symbol(): String = when (this) {
 private fun TrendLine(trend: TrendUi, color: Color) {
     Box(modifier = Modifier.size(TrendWidth, TrendHeight), contentAlignment = Alignment.Center) {
         when (trend) {
-            TrendUi.Loading -> SmallProgress()
+            TrendUi.Loading -> ShimmerBlock(
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(TrendWidth, 20.dp),
+                shape = RoundedCornerShape(6.dp),
+            )
             TrendUi.Empty, is TrendUi.Error -> Text(
                 text = NO_VALUE,
                 style = MaterialTheme.typography.bodySmall,
@@ -373,15 +378,6 @@ private fun changeColor(trend: TrendUi): Color {
 
 // The sign and colour follow the number shown, which is rounded to one decimal.
 private fun isRoundedZero(value: BigDecimal): Boolean = value.setScale(1, RoundingMode.HALF_UP).signum() == 0
-
-@Composable
-private fun SmallProgress() {
-    CircularProgressIndicator(
-        modifier = Modifier.size(16.dp),
-        color = MaterialTheme.colorScheme.primary,
-        strokeWidth = 2.dp,
-    )
-}
 
 @Composable
 private fun moneyText(

@@ -6,12 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +58,7 @@ private val OnCardSecondary = Color(0xFF4A4231)
 private val ChipBackground = Color(0x1F000000)
 private val BarsWidth = 96.dp
 private val BarsHeight = 36.dp
+private val ChipHeight = 28.dp
 private const val SEPARATOR = ", "
 
 /**
@@ -115,7 +117,7 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
         ) {
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (ready == null) {
-                    CircularProgressIndicator(modifier = Modifier.size(28.dp), color = OnCard, strokeWidth = 2.dp)
+                    ShimmerBlock(OnCard, Modifier.size(width = 180.dp, height = 40.dp), RoundedCornerShape(10.dp))
                 } else {
                     Text(
                         text = amountText(ready.total.amount, formats),
@@ -132,31 +134,38 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
                     text = "${if (shown.amount.signum() >= 0) "▲" else "▼"} ${formats.percent(shown.percent.abs())}",
                     modifier = Modifier.padding(start = 8.dp),
                 )
-                TotalChangeUi.Loading -> CircularProgressIndicator(
+                TotalChangeUi.Loading, null -> ShimmerBlock(
+                    color = OnCard,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .size(16.dp),
-                    color = OnCard,
-                    strokeWidth = 2.dp,
+                        .size(width = 72.dp, height = ChipHeight),
                 )
-                TotalChangeUi.Unavailable, null -> Unit
+                TotalChangeUi.Unavailable -> Unit
             }
         }
         if (missing != null) {
             Text(text = missing, style = MaterialTheme.typography.bodySmall, color = OnCardSecondary)
         }
-        // The change in BYN at the bottom left, the value over the period at the bottom right.
-        if (change != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    Chip("${formats.signedMoney(change.amount)} $CURRENCY_BYN")
+        // The change in BYN at the bottom left, the value over the period at the bottom right. The
+        // row keeps its height while they load or are missing, so the card never jumps in size.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .height(BarsHeight),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                when (val shown = ready?.change) {
+                    is TotalChangeUi.Ready -> Chip("${formats.signedMoney(shown.amount)} $CURRENCY_BYN")
+                    TotalChangeUi.Loading, null -> ShimmerBlock(OnCard, Modifier.size(width = 120.dp, height = ChipHeight))
+                    TotalChangeUi.Unavailable -> Unit
                 }
-                Bars(change.bars)
+            }
+            when (val shown = ready?.change) {
+                is TotalChangeUi.Ready -> Bars(shown.bars)
+                TotalChangeUi.Loading, null -> ShimmerBlock(OnCard, Modifier.size(BarsWidth, BarsHeight), RoundedCornerShape(6.dp))
+                TotalChangeUi.Unavailable -> Unit
             }
         }
     }
@@ -174,7 +183,9 @@ private fun Chip(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(ChipBackground)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .height(ChipHeight)
+            .wrapContentHeight()
+            .padding(horizontal = 10.dp),
     )
 }
 
