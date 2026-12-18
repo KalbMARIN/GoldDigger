@@ -1,8 +1,6 @@
 package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.espresso.Espresso
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.CurrencyCode
@@ -54,7 +54,7 @@ class NavigationTest {
     }
 
     @Test
-    fun metalsCardOpensMetalsScreenOnTheMetalShown() {
+    fun metalCardOpensMetalsScreenOnThatMetal() {
         store(MetalType.SILVER)
 
         card(R.string.metal_silver).performScrollTo().performClick()
@@ -65,14 +65,13 @@ class NavigationTest {
     }
 
     @Test
-    fun metalsSelectorShowsOnlyMetalsWithPurchasesAndCardOpensTheSelectedOne() {
+    fun metalCardsComeOnlyForMetalsWithPurchasesAndSwipeToTheNextOne() {
         store(MetalType.GOLD)
         store(MetalType.PLATINUM)
-        card(R.string.metal_gold)
-        composeRule.onNode(tab(R.string.metal_silver)).assertDoesNotExist()
+        card(R.string.metal_gold).performScrollTo().performTouchInput { swipeLeft() }
+        composeRule.onNode(cardMatcher(R.string.metal_silver)).assertDoesNotExist()
 
-        composeRule.onNode(tab(R.string.metal_platinum)).performClick()
-        card(R.string.metal_platinum).performScrollTo().performClick()
+        card(R.string.metal_platinum).assertIsDisplayed().performClick()
 
         composeRule.onNodeWithText(string(R.string.metal_platinum)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.metal_gold)).assertIsNotSelected()
@@ -108,13 +107,12 @@ class NavigationTest {
     }
 
     @Test
-    fun currenciesCardOpensCurrencyScreenOnTheSelectedCurrency() {
+    fun swipedCurrencyCardOpensItsCurrency() {
         storeBalance(CurrencyCode.USD)
         storeBalance(CurrencyCode.EUR)
-        card(R.string.currency_usd)
+        card(R.string.currency_usd).performScrollTo().performTouchInput { swipeLeft() }
 
-        composeRule.onNode(tab(R.string.currency_eur)).performScrollTo().performClick()
-        card(R.string.currency_eur).performScrollTo().performClick()
+        card(R.string.currency_eur).assertIsDisplayed().performClick()
 
         composeRule.onNodeWithText(string(R.string.currency_eur)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.currency_usd)).assertIsNotSelected()
@@ -144,9 +142,6 @@ class NavigationTest {
         awaitNode(matcher)
         return composeRule.onNode(matcher)
     }
-
-    /** A tab of a card's selector, which switches the asset the card shows. */
-    private fun tab(@StringRes name: Int) = hasText(string(name)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
     private fun cardMatcher(@StringRes name: Int) = hasContentDescription(string(name), substring = true) and hasClickAction()
 

@@ -137,21 +137,21 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `selector lists only metals with purchases and shows the first one`() {
+    fun `cards come only for metals with purchases and load in parallel`() {
         fakes.addPurchase(MetalType.PLATINUM, "1", "200")
         fakes.addPurchase(MetalType.SILVER, "100", "3")
         val viewModel = fakes.createViewModel()
 
         val metals = viewModel.state.value.metals()
-        assertEquals(listOf(MetalType.SILVER, MetalType.PLATINUM), metals.options)
-        assertEquals(MetalType.SILVER, metals.card.metal)
-        // Every held metal is valued for the total; only the one shown gets a chart.
-        assertEquals(setOf(MetalType.SILVER, MetalType.PLATINUM), fakes.refreshMarketRate.calls.map { it.metal }.toSet())
-        assertEquals(listOf(MetalType.SILVER), fakes.getPriceHistory.calls.map { it.metal })
+        assertEquals(listOf(MetalType.SILVER, MetalType.PLATINUM), metals.cards.map { it.metal })
+        assertEquals(MetalType.SILVER, metals.selected)
+        assertEquals(listOf(MetalType.SILVER, MetalType.PLATINUM), fakes.refreshMarketRate.calls.map { it.metal })
+        assertEquals(listOf(MetalType.SILVER, MetalType.PLATINUM), fakes.getPriceHistory.calls.map { it.metal })
+        assertTrue(fakes.getPriceHistory.calls.none { it.cancelled })
     }
 
     @Test
-    fun `selecting a metal shows its chart and keeps the choice in the saved state`() {
+    fun `the metal swiped to is kept in the saved state and asks for nothing new`() {
         fakes.addPurchase(MetalType.GOLD, "1", "400")
         fakes.addPurchase(MetalType.SILVER, "100", "3")
         val handle = SavedStateHandle()
@@ -159,19 +159,16 @@ class DashboardViewModelTest {
 
         viewModel.onAction(DashboardAction.SelectMetal(MetalType.SILVER))
 
-        val calls = fakes.getPriceHistory.calls
-        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), calls.map { it.metal })
-        assertEquals(listOf(true, false), calls.map { it.cancelled })
-        assertEquals(MetalType.SILVER, viewModel.state.value.metalCard().metal)
-        // The gold chart answering late does not show under silver.
-        calls.first().respond("400", "410")
-        assertEquals(ChartUiState.Loading, viewModel.state.value.metalCard().chart)
+        assertEquals(MetalType.SILVER, viewModel.state.value.metals().selected)
+        assertEquals(1, viewModel.state.value.metals().selectedIndex)
+        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), fakes.getPriceHistory.calls.map { it.metal })
+        assertTrue(fakes.getPriceHistory.calls.none { it.cancelled })
 
         val restored = FakeDashboardUseCases().apply {
             addPurchase(MetalType.GOLD, "1", "400")
             addPurchase(MetalType.SILVER, "100", "3")
         }
-        assertEquals(MetalType.SILVER, restored.createViewModel(handle).state.value.metalCard().metal)
+        assertEquals(MetalType.SILVER, restored.createViewModel(handle).state.value.metals().selected)
     }
 
     @Test
@@ -185,9 +182,9 @@ class DashboardViewModelTest {
         fakes.removePurchases(MetalType.PLATINUM)
 
         val metals = viewModel.state.value.metals()
-        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), metals.options)
-        assertEquals(MetalType.GOLD, metals.card.metal)
-        assertEquals(MetalType.GOLD, fakes.getPriceHistory.calls.last().metal)
+        assertEquals(listOf(MetalType.GOLD, MetalType.SILVER), metals.cards.map { it.metal })
+        assertEquals(MetalType.GOLD, metals.selected)
+        assertEquals(0, metals.selectedIndex)
 
         fakes.removePurchases(MetalType.GOLD)
         fakes.removePurchases(MetalType.SILVER)
@@ -248,7 +245,7 @@ class DashboardViewModelTest {
         assertEquals(MetalPriceUi.Error(DomainError.NoData), state.metalCard().price)
         assertEquals(listOf(MetalType.GOLD), (state.total as TotalUi.Ready).total.missingMetals)
 
-        viewModel.onAction(DashboardAction.RetryMetal)
+        viewModel.onAction(DashboardAction.RetryMetal(MetalType.GOLD))
         assertEquals(2, fakes.refreshMarketRate.calls.size)
     }
 
@@ -288,13 +285,13 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `selector lists only currencies with a balance`() {
+    fun `cards come only for currencies with a balance`() {
         fakes.setBalances(CurrencyCode.EUR to "50")
         val viewModel = fakes.createViewModel()
 
         val currencies = viewModel.state.value.currencies()
-        assertEquals(listOf(CurrencyCode.EUR), currencies.options)
-        assertEquals(CurrencyCode.EUR, currencies.card.currency)
+        assertEquals(listOf(CurrencyCode.EUR), currencies.cards.map { it.currency })
+        assertEquals(CurrencyCode.EUR, currencies.selected)
         assertEquals(listOf(CurrencyCode.EUR), fakes.currency.getRate.calls.map { it.currency })
         assertEquals(listOf(CurrencyCode.EUR), fakes.currency.getHistory.calls.map { it.currency })
     }
@@ -304,17 +301,17 @@ class DashboardViewModelTest {
         fakes.setBalances(CurrencyCode.USD to "100", CurrencyCode.EUR to "50")
         val handle = SavedStateHandle()
         val viewModel = fakes.createViewModel(handle)
-        assertEquals(CurrencyCode.USD, viewModel.state.value.currencyCard().currency)
+        assertEquals(CurrencyCode.USD, viewModel.state.value.currencies().selected)
 
         viewModel.onAction(DashboardAction.SelectCurrency(CurrencyCode.EUR))
-        assertEquals(CurrencyCode.EUR, viewModel.state.value.currencyCard().currency)
-        assertEquals(listOf(true, false), fakes.currency.getHistory.calls.map { it.cancelled })
+        assertEquals(CurrencyCode.EUR, viewModel.state.value.currencies().selected)
         val restored = FakeDashboardUseCases().apply { setBalances(CurrencyCode.USD to "100", CurrencyCode.EUR to "50") }
-        assertEquals(CurrencyCode.EUR, restored.createViewModel(handle).state.value.currencyCard().currency)
+        assertEquals(CurrencyCode.EUR, restored.createViewModel(handle).state.value.currencies().selected)
 
         fakes.setBalances(CurrencyCode.USD to "100")
-        assertEquals(CurrencyCode.USD, viewModel.state.value.currencyCard().currency)
-        assertEquals(listOf(CurrencyCode.USD), viewModel.state.value.currencies().options)
+        assertEquals(CurrencyCode.USD, viewModel.state.value.currencies().selected)
+        assertEquals(listOf(CurrencyCode.USD), viewModel.state.value.currencies().cards.map { it.currency })
+        assertEquals(listOf(false, true), fakes.currency.getHistory.calls.map { it.cancelled })
     }
 
     @Test
@@ -420,15 +417,19 @@ class DashboardViewModelTest {
         fakes.refreshMarketRate.calls.single().fail(DomainError.Network)
         fakes.getPriceHistory.calls.single().respond("400")
         fakes.currency.getRate.calls.forEach { it.respond("3") }
-        fakes.currency.getHistory.calls.single().fail(DomainError.Network)
+        fakes.currency.getHistory.calls.first { it.currency == CurrencyCode.USD }.fail(DomainError.Network)
 
-        viewModel.onAction(DashboardAction.RetryMetal)
-        viewModel.onAction(DashboardAction.RetryCurrency)
+        viewModel.onAction(DashboardAction.RetryMetal(MetalType.GOLD))
+        viewModel.onAction(DashboardAction.RetryCurrency(CurrencyCode.USD))
+        viewModel.onAction(DashboardAction.RetryCurrency(CurrencyCode.EUR))
 
         assertEquals(2, fakes.refreshMarketRate.calls.size)
         assertEquals(1, fakes.getPriceHistory.calls.size)
         assertEquals(2, fakes.currency.getRate.calls.size)
-        assertEquals(listOf(CurrencyCode.USD, CurrencyCode.USD), fakes.currency.getHistory.calls.map { it.currency })
+        assertEquals(
+            listOf(CurrencyCode.USD, CurrencyCode.EUR, CurrencyCode.USD),
+            fakes.currency.getHistory.calls.map { it.currency },
+        )
         assertEquals(MetalPriceUi.Loading, viewModel.state.value.metalCard().price)
         assertEquals(ChartUiState.Loading, viewModel.state.value.currencyCard().chart)
     }
@@ -526,7 +527,7 @@ class DashboardViewModelTest {
 
     private fun DashboardUiState.currencies(): CurrenciesUi.Ready = currencies as CurrenciesUi.Ready
 
-    private fun DashboardUiState.metalCard(): MetalCardUi = metals().card
+    private fun DashboardUiState.metalCard(): MetalCardUi = metals().cards[metals().selectedIndex]
 
-    private fun DashboardUiState.currencyCard(): CurrencyCardUi = currencies().card
+    private fun DashboardUiState.currencyCard(): CurrencyCardUi = currencies().cards[currencies().selectedIndex]
 }

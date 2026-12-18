@@ -133,7 +133,6 @@
     <string name="dashboard_add_first_purchase_hint">Следите за золотом, серебром и платиной по ценам НБРБ</string>
     <string name="dashboard_add_currency">Добавить сумму в валюте</string>
     <string name="dashboard_add_currency_hint">Учитывайте доллары и евро вместе с металлами по курсу НБРБ</string>
-    <string name="dashboard_show">Показать: %1$s</string>
     <plurals name="dashboard_a11y_grams">
         <item quantity="one">%1$s грамм</item>
         <item quantity="few">%1$s грамма</item>

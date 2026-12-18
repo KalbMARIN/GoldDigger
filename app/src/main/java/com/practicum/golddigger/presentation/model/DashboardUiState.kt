@@ -24,7 +24,7 @@ sealed interface TotalUi {
     data class Ready(val total: SavingsTotal) : TotalUi
 }
 
-/** The metals card: one metal at a time, picked among the metals with purchases. */
+/** Metal cards, one per metal with purchases, swiped through one at a time. */
 @Immutable
 sealed interface MetalsUi {
     data object Loading : MetalsUi
@@ -33,14 +33,17 @@ sealed interface MetalsUi {
     data object NoPurchases : MetalsUi
 
     data class Ready(
-        /** Metals with purchases, in the order of the selector. */
-        val options: List<MetalType>,
+        val cards: List<MetalCardUi>,
+        /** Metal of the card in view. */
+        val selected: MetalType,
+        /** Period of every metal chart. */
         val period: HistoryPeriod,
-        val card: MetalCardUi,
-    ) : MetalsUi
+    ) : MetalsUi {
+        val selectedIndex: Int get() = cards.indexOfFirst { it.metal == selected }.coerceAtLeast(0)
+    }
 }
 
-/** The currencies card: one currency at a time, picked among the currencies with a balance. */
+/** Currency cards, one per currency with a balance, swiped through one at a time. */
 @Immutable
 sealed interface CurrenciesUi {
     data object Loading : CurrenciesUi
@@ -49,11 +52,14 @@ sealed interface CurrenciesUi {
     data object NoBalances : CurrenciesUi
 
     data class Ready(
-        /** Currencies with a balance, in the order of the selector. */
-        val options: List<CurrencyCode>,
+        val cards: List<CurrencyCardUi>,
+        /** Currency of the card in view. */
+        val selected: CurrencyCode,
+        /** Period of every currency chart. */
         val period: HistoryPeriod,
-        val card: CurrencyCardUi,
-    ) : CurrenciesUi
+    ) : CurrenciesUi {
+        val selectedIndex: Int get() = cards.indexOfFirst { it.currency == selected }.coerceAtLeast(0)
+    }
 }
 
 @Immutable
@@ -93,14 +99,13 @@ data class CurrencyCardUi(
 sealed interface DashboardAction {
     /** The screen came into view: on return after a while, rates are asked for again. */
     data object ScreenShown : DashboardAction
+    /** The metal card swiped into view. */
     data class SelectMetal(val metal: MetalType) : DashboardAction
     data class SelectMetalPeriod(val period: HistoryPeriod) : DashboardAction
+    /** The currency card swiped into view. */
     data class SelectCurrency(val currency: CurrencyCode) : DashboardAction
     data class SelectCurrencyPeriod(val period: HistoryPeriod) : DashboardAction
 
-    /** Asks again for what failed on the metals card. */
-    data object RetryMetal : DashboardAction
-
-    /** Asks again for what failed on the currencies card. */
-    data object RetryCurrency : DashboardAction
+    data class RetryMetal(val metal: MetalType) : DashboardAction
+    data class RetryCurrency(val currency: CurrencyCode) : DashboardAction
 }

@@ -39,9 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
-import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.HistoryPeriod
-import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.portfolio.RateSource
 import com.practicum.golddigger.domain.portfolio.SavingsTotal
 import com.practicum.golddigger.domain.result.DomainError
@@ -50,12 +48,10 @@ import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
 import com.practicum.golddigger.presentation.format.rememberNumberFormats
 import com.practicum.golddigger.presentation.model.ChartUiState
-import com.practicum.golddigger.presentation.model.CurrenciesUi
 import com.practicum.golddigger.presentation.model.CurrencyCardUi
 import com.practicum.golddigger.presentation.model.GoldSummaryUi
 import com.practicum.golddigger.presentation.model.MetalCardUi
 import com.practicum.golddigger.presentation.model.MetalPriceUi
-import com.practicum.golddigger.presentation.model.MetalsUi
 import com.practicum.golddigger.presentation.model.ProfitTrend
 import com.practicum.golddigger.presentation.model.RateUiState
 import com.practicum.golddigger.presentation.model.TotalUi
@@ -116,15 +112,12 @@ private fun missingText(total: SavingsTotal): String? {
 }
 
 @Composable
-fun MetalsCard(
-    metals: MetalsUi.Ready,
-    onSelectMetal: (MetalType) -> Unit,
-    onSelectPeriod: (HistoryPeriod) -> Unit,
+fun MetalSummaryCard(
+    card: MetalCardUi,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val card = metals.card
     val formats = rememberNumberFormats()
     val name = stringResource(card.metal.labelRes())
     val summary = card.summary
@@ -135,16 +128,7 @@ fun MetalsCard(
         onOpen = onOpen,
         onRetry = onRetry,
         modifier = modifier,
-        header = {
-            CardHeader(
-                options = metals.options,
-                selected = card.metal,
-                label = { stringResource(it.labelRes()) },
-                onSelect = onSelectMetal,
-                period = metals.period,
-                onSelectPeriod = onSelectPeriod,
-            )
-        },
+        title = name,
     ) {
         CompactChart(card.chart)
         ValueRow(label = stringResource(R.string.dashboard_price)) {
@@ -183,15 +167,12 @@ fun MetalsCard(
 }
 
 @Composable
-fun CurrenciesCard(
-    currencies: CurrenciesUi.Ready,
-    onSelectCurrency: (CurrencyCode) -> Unit,
-    onSelectPeriod: (HistoryPeriod) -> Unit,
+fun CurrencySummaryCard(
+    card: CurrencyCardUi,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val card = currencies.card
     val formats = rememberNumberFormats()
     val name = stringResource(card.currency.labelRes())
     val deviation = deviationText(card.deviation)
@@ -202,16 +183,7 @@ fun CurrenciesCard(
         onOpen = onOpen,
         onRetry = onRetry,
         modifier = modifier,
-        header = {
-            CardHeader(
-                options = currencies.options,
-                selected = card.currency,
-                label = { stringResource(it.labelRes()) },
-                onSelect = onSelectCurrency,
-                period = currencies.period,
-                onSelectPeriod = onSelectPeriod,
-            )
-        },
+        title = name,
     ) {
         CompactChart(card.chart)
         ValueRow(label = stringResource(R.string.currency_rate_label_plain)) {
@@ -288,8 +260,8 @@ private fun PromptCard(title: String, hint: String, onOpen: () -> Unit, modifier
 }
 
 /**
- * Whole card opens the screen of the asset shown. Its content is read out as one [description];
- * the [header] with its selectors and Retry stay separate targets.
+ * Whole card opens the asset's screen. Its content is read out as one [description], which starts
+ * with the [title]; Retry stays a separate target.
  */
 @Composable
 private fun DashboardCard(
@@ -298,7 +270,7 @@ private fun DashboardCard(
     onOpen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit,
+    title: String,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -311,8 +283,13 @@ private fun DashboardCard(
             .clickable(onClickLabel = stringResource(R.string.dashboard_open), role = Role.Button, onClick = onOpen)
             .padding(top = 12.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
     ) {
-        header()
         Column(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             content()
         }
         if (error != null) {
@@ -336,42 +313,27 @@ private fun DashboardCard(
     }
 }
 
-/**
- * Picker of the asset shown, or its name when there is only one, then the period of the chart.
- * The name is not read out on its own: the card's description starts with it.
- */
+/** Title of a group of cards with the period of all their charts. */
 @Composable
-private fun <T> CardHeader(
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
+fun SectionHeader(
+    title: String,
     period: HistoryPeriod,
     onSelectPeriod: (HistoryPeriod) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (options.size > 1) {
-        TabSelector(
-            options = options,
-            selected = selected,
-            label = label,
-            onSelect = onSelect,
-            actionLabel = { stringResource(R.string.dashboard_show, label(it)) },
-        )
-    } else {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            text = label(selected),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.clearAndSetSemantics { },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.End,
-    ) {
         PeriodSelector(selected = period, onSelect = onSelectPeriod)
     }
 }
