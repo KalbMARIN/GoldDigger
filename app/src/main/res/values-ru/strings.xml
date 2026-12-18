@@ -118,6 +118,10 @@
     <string name="currency_balance_sheet_title">Сумма в %1$s</string>
     <string name="currency_balance_sheet_label">Сумма, %1$s</string>
     <string name="currency_balance_sheet_hint">Оставьте пустым, чтобы убрать сумму</string>
+    <string name="currency_amount_title">Сумма</string>
+    <string name="currency_add_sheet_title">Добавить %1$s</string>
+    <string name="currency_add_sheet_hint">Прибавится к сумме %1$s</string>
+    <string name="currency_add_sheet_hint_first">Станет суммой, которая у вас есть</string>
     <string name="chart_currency_description">%1$s, график курса, %2$s. Минимум %3$s, максимум %4$s, последний %5$s BYN</string>
     <string name="dashboard_total_title">Всего накоплений</string>
     <string name="dashboard_total_excluding">Без учёта (нет курса): %1$s</string>

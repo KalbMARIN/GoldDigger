@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.CurrencyCode
+import com.practicum.golddigger.presentation.format.rememberNumberFormats
+import com.practicum.golddigger.presentation.model.AmountInput
+import com.practicum.golddigger.presentation.model.BalanceSheetMode
 import com.practicum.golddigger.presentation.model.isError
 import com.practicum.golddigger.presentation.model.parseAmountInput
 import com.practicum.golddigger.presentation.model.rateInputText
@@ -36,6 +39,8 @@ import java.math.BigDecimal
 fun BalanceSheet(
     currency: CurrencyCode,
     balance: BigDecimal?,
+    /** Replace the whole amount, or add to it. */
+    mode: BalanceSheetMode,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -44,8 +49,12 @@ fun BalanceSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant) },
     ) {
-        var text by rememberSaveable(currency) { mutableStateOf(rateInputText(balance)) }
-        val invalid = parseAmountInput(text).isError
+        val adding = mode == BalanceSheetMode.ADD
+        // Adding starts from an empty field; editing starts from the amount held.
+        var text by rememberSaveable(currency, mode) { mutableStateOf(if (adding) "" else rateInputText(balance)) }
+        val input = parseAmountInput(text)
+        val invalid = input.isError
+        val formats = rememberNumberFormats()
 
         Column(
             modifier = Modifier
@@ -57,7 +66,11 @@ fun BalanceSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(R.string.currency_balance_sheet_title, currency.name),
+                text = if (adding) {
+                    stringResource(R.string.currency_add_sheet_title, currency.name)
+                } else {
+                    stringResource(R.string.currency_balance_sheet_title, currency.name)
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
@@ -69,20 +82,25 @@ fun BalanceSheet(
                 isError = invalid,
             )
             Text(
-                text = stringResource(R.string.currency_balance_sheet_hint),
+                text = when {
+                    !adding -> stringResource(R.string.currency_balance_sheet_hint)
+                    balance != null -> stringResource(R.string.currency_add_sheet_hint, "${formats.money(balance)} ${currency.name}")
+                    else -> stringResource(R.string.currency_add_sheet_hint_first)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = { onSave(text) },
-                enabled = !invalid,
+                // Adding nothing is no change.
+                enabled = !invalid && !(adding && input == AmountInput.Empty),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.save),
+                    text = stringResource(if (adding) R.string.add_purchase else R.string.save),
                     color = MaterialTheme.colorScheme.background,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,

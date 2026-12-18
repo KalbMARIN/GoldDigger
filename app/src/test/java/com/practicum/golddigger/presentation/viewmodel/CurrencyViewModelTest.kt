@@ -7,6 +7,7 @@ import com.practicum.golddigger.domain.model.CurrencyRate
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.result.DomainError
 import com.practicum.golddigger.presentation.model.ChartUiState
+import com.practicum.golddigger.presentation.model.BalanceSheetMode
 import com.practicum.golddigger.presentation.model.CurrencyAction
 import com.practicum.golddigger.presentation.model.CurrencyEvent
 import com.practicum.golddigger.presentation.model.RateUiState
@@ -270,5 +271,69 @@ class CurrencyViewModelTest {
         viewModel.onAction(CurrencyAction.OpenBalanceSheet)
         assertTrue(viewModel.state.value.isBalanceSheetOpen)
         assertEquals(BigDecimal("20"), viewModel.state.value.balance)
+    }
+
+    // Adding to the balance
+
+    @Test
+    fun `add sheet adds the amount to the balance`() {
+        fakes.observeBalance.balances.value = mapOf(CurrencyCode.USD to BigDecimal("1000"))
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(CurrencyAction.OpenAddSheet)
+        assertEquals(BalanceSheetMode.ADD, viewModel.state.value.balanceSheet)
+        viewModel.onAction(CurrencyAction.SaveBalance("200,5"))
+
+        assertEquals(listOf(SavedBalance(CurrencyCode.USD, BigDecimal("1200.5"))), fakes.saveBalance.saved)
+        assertFalse(viewModel.state.value.isBalanceSheetOpen)
+        assertEquals(0, BigDecimal("1200.5").compareTo(viewModel.state.value.balance))
+    }
+
+    @Test
+    fun `adding without a balance sets it`() {
+        val viewModel = fakes.createViewModel(currencyHandle(CurrencyCode.EUR))
+
+        viewModel.onAction(CurrencyAction.OpenAddSheet)
+        viewModel.onAction(CurrencyAction.SaveBalance("300"))
+
+        assertEquals(listOf(SavedBalance(CurrencyCode.EUR, BigDecimal("300"))), fakes.saveBalance.saved)
+    }
+
+    // Empty means "remove" only when the whole amount is edited; adding nothing changes nothing.
+    @Test
+    fun `adding nothing or an invalid amount saves nothing and keeps the sheet`() {
+        fakes.observeBalance.balances.value = mapOf(CurrencyCode.USD to BigDecimal("500"))
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(CurrencyAction.OpenAddSheet)
+
+        listOf("", "  ", "0", "-5", "abc").forEach { viewModel.onAction(CurrencyAction.SaveBalance(it)) }
+
+        assertTrue(fakes.saveBalance.saved.isEmpty())
+        assertEquals(BalanceSheetMode.ADD, viewModel.state.value.balanceSheet)
+    }
+
+    @Test
+    fun `editing the amount opens the sheet that replaces it`() {
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(CurrencyAction.OpenBalanceSheet)
+
+        assertEquals(BalanceSheetMode.EDIT, viewModel.state.value.balanceSheet)
+    }
+
+    // Adding to a balance not read yet would add to nothing and lose the stored amount.
+    @Test
+    fun `add sheet does not open before the balance of the shown currency is read`() {
+        fakes.observeBalance.balances.value = mapOf(CurrencyCode.USD to BigDecimal("20"))
+        fakes.observeBalance.unread.value = setOf(CurrencyCode.USD)
+        val viewModel = fakes.createViewModel()
+
+        viewModel.onAction(CurrencyAction.OpenAddSheet)
+        assertFalse(viewModel.state.value.isBalanceSheetOpen)
+
+        fakes.observeBalance.unread.value = emptySet()
+        viewModel.onAction(CurrencyAction.OpenAddSheet)
+        viewModel.onAction(CurrencyAction.SaveBalance("5"))
+        assertEquals(listOf(SavedBalance(CurrencyCode.USD, BigDecimal("25"))), fakes.saveBalance.saved)
     }
 }

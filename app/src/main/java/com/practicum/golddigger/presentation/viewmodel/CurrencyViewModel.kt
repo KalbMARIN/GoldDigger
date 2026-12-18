@@ -18,6 +18,7 @@ import com.practicum.golddigger.domain.usecase.SaveCurrencyBalanceUseCase
 import com.practicum.golddigger.presentation.chart.ChartModelBuilder
 import com.practicum.golddigger.presentation.model.AmountInput
 import com.practicum.golddigger.presentation.model.ChartUiState
+import com.practicum.golddigger.presentation.model.BalanceSheetMode
 import com.practicum.golddigger.presentation.model.CurrencyAction
 import com.practicum.golddigger.presentation.model.CurrencyEvent
 import com.practicum.golddigger.presentation.model.CurrencyUiState
@@ -64,7 +65,7 @@ class CurrencyViewModel @Inject constructor(
 
     private val rateRetries = MutableStateFlow(0)
     private val historyRetries = MutableStateFlow(0)
-    private val isBalanceSheetOpen = MutableStateFlow(false)
+    private val balanceSheet = MutableStateFlow<BalanceSheetMode?>(null)
 
     // Every result carries the request it answers, so a stale one never shows under a new choice.
     private val rate = MutableStateFlow<Tagged<RateUiState>?>(null)
@@ -81,7 +82,7 @@ class CurrencyViewModel @Inject constructor(
         .mapLatest(::chartState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, ChartUiState.Loading)
 
-    private val inputs = combine(selected, period, isBalanceSheetOpen, ::Choice)
+    private val inputs = combine(selected, period, balanceSheet, ::Choice)
 
     val state: StateFlow<CurrencyUiState> =
         combine(inputs, balance, rate, history, chart) { choice, balance, rate, history, chart ->
@@ -103,7 +104,7 @@ class CurrencyViewModel @Inject constructor(
                 },
                 period = choice.period,
                 chart = if (currentHistory != null) chart else ChartUiState.Loading,
-                isBalanceSheetOpen = choice.isBalanceSheetOpen,
+                balanceSheet = choice.balanceSheet,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, CurrencyUiState())
 
@@ -133,8 +134,9 @@ class CurrencyViewModel @Inject constructor(
             is CurrencyAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
             CurrencyAction.RetryRate -> rateRetries.update { it + 1 }
             CurrencyAction.RetryHistory -> historyRetries.update { it + 1 }
-            CurrencyAction.OpenBalanceSheet -> openBalanceSheet()
-            CurrencyAction.CloseBalanceSheet -> isBalanceSheetOpen.value = false
+            CurrencyAction.OpenBalanceSheet -> openBalanceSheet(BalanceSheetMode.EDIT)
+            CurrencyAction.OpenAddSheet -> openBalanceSheet(BalanceSheetMode.ADD)
+            CurrencyAction.CloseBalanceSheet -> balanceSheet.value = null
             is CurrencyAction.SaveBalance -> save(action.text)
         }
     }
@@ -149,21 +151,31 @@ class CurrencyViewModel @Inject constructor(
         }
     }
 
-    // The sheet starts from the stored balance; opened before it is read, an untouched Save
-    // would store "no balance" over it.
-    private fun openBalanceSheet() {
+    // Both sheets work from the stored balance: opened before it is read, editing would store
+    // "no balance" over it and adding would add to nothing.
+    private fun openBalanceSheet(mode: BalanceSheetMode) {
         if (balance.value?.currency != selected.value) return
-        isBalanceSheetOpen.value = true
+        balanceSheet.value = mode
     }
 
     private fun save(text: String) {
-        val amount = when (val input = parseAmountInput(text)) {
-            AmountInput.Invalid -> return
-            AmountInput.Empty -> null
-            is AmountInput.Valid -> input.value
+        val mode = balanceSheet.value ?: BalanceSheetMode.EDIT
+        val input = parseAmountInput(text)
+        val amount = when (mode) {
+            BalanceSheetMode.EDIT -> when (input) {
+                AmountInput.Invalid -> return
+                AmountInput.Empty -> null
+                is AmountInput.Valid -> input.value
+            }
+            // Adding nothing is no change, so an empty field is not a way to remove the amount here.
+            BalanceSheetMode.ADD -> {
+                val added = (input as? AmountInput.Valid)?.value ?: return
+                val held = balance.value?.takeIf { it.currency == selected.value }?.value ?: BigDecimal.ZERO
+                held + added
+            }
         }
         val currency = selected.value
-        isBalanceSheetOpen.value = false
+        balanceSheet.value = null
         viewModelScope.launch {
             saveBalance(currency, amount).onFailure { showError(it) }
         }
@@ -184,7 +196,7 @@ class CurrencyViewModel @Inject constructor(
     private data class Choice(
         val currency: CurrencyCode,
         val period: HistoryPeriod,
-        val isBalanceSheetOpen: Boolean,
+        val balanceSheet: BalanceSheetMode?,
     )
 
     private companion object {

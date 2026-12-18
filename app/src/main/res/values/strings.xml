@@ -112,6 +112,10 @@
     <string name="currency_balance_sheet_title">Amount of %1$s</string>
     <string name="currency_balance_sheet_label">Amount, %1$s</string>
     <string name="currency_balance_sheet_hint">Leave empty to remove the amount</string>
+    <string name="currency_amount_title">Amount</string>
+    <string name="currency_add_sheet_title">Add %1$s</string>
+    <string name="currency_add_sheet_hint">It is added to the %1$s you have</string>
+    <string name="currency_add_sheet_hint_first">It becomes the amount you have</string>
     <string name="chart_currency_description">%1$s rate, %2$s. Low %3$s, high %4$s, latest %5$s BYN</string>
     <string name="dashboard_total_title">Total savings</string>
     <string name="dashboard_total_excluding">Excluding (no rate): %1$s</string>

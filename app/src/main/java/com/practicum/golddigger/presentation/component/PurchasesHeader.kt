@@ -81,26 +81,33 @@ fun PurchasesHeader(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Button(
-                onClick = onAddClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.add_purchase),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            AddButton(onClick = onAddClick)
         }
+    }
+}
+
+/** The yellow "Add +" button of a section header, the same on every screen. */
+@Composable
+fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.add_purchase),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+            painter = painterResource(id = R.drawable.ic_add),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
