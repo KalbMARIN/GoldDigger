@@ -118,7 +118,11 @@ class BackupCodecTest {
         }
     }
 
-    private val balances = mapOf(CurrencyCode.USD to BigDecimal("500"), CurrencyCode.EUR to BigDecimal("0.123456789012345678901"))
+    private val balances = mapOf(
+        CurrencyCode.USD to BigDecimal("500"),
+        CurrencyCode.EUR to BigDecimal("0.123456789012345678901"),
+        CurrencyCode.CNY to BigDecimal("2500"),
+    )
 
     private fun v2(balances: String, purchases: String = "") =
         """{"formatVersion": 2, "exportedAt": "2026-12-16", "purchases": [$purchases], "currencyBalances": [$balances]}"""

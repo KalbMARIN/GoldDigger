@@ -316,6 +316,7 @@ private fun MetalType.symbol(): String = when (this) {
 private fun CurrencyCode.symbol(): String = when (this) {
     CurrencyCode.USD -> "$"
     CurrencyCode.EUR -> "€"
+    CurrencyCode.CNY -> "¥"
 }
 
 /** The price over the period as a line in the asset's own colour. */

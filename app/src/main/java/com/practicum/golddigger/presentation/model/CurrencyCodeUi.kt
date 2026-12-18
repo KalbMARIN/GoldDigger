@@ -8,4 +8,5 @@ import com.practicum.golddigger.domain.model.CurrencyCode
 fun CurrencyCode.labelRes(): Int = when (this) {
     CurrencyCode.USD -> R.string.currency_usd
     CurrencyCode.EUR -> R.string.currency_eur
+    CurrencyCode.CNY -> R.string.currency_cny
 }

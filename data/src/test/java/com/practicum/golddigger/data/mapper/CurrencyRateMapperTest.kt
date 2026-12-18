@@ -36,6 +36,14 @@ class CurrencyRateMapperTest {
         assertEquals(0, BigDecimal("0.035").compareTo(quote?.rate?.perUnit))
     }
 
+    // NBRB quotes the yuan for 10 of them, as it did on 18 Dec 2026: 4.5408 BYN.
+    @Test
+    fun `yuan quoted for ten is turned into the rate of one`() {
+        val quote = response(abbreviation = "CNY", scale = 10, rate = 4.5408).toQuote(CurrencyCode.CNY)
+
+        assertEquals(0, BigDecimal("0.45408").compareTo(quote?.rate?.perUnit))
+    }
+
     @Test
     fun `another currency is not accepted`() {
         assertNull(response(abbreviation = "EUR").toQuote(CurrencyCode.USD))

@@ -1,7 +1,7 @@
 # Gold Digger
 
 An Android app for tracking personal savings in Belarusian roubles: precious metals — gold, silver
-and platinum — and US dollar and euro balances. It records each metal purchase, values the holdings
+and platinum — and US dollar, euro and Chinese yuan balances. It records each metal purchase, values the holdings
 at the National Bank of the Republic of Belarus (NBRB) rate or at your bank's buyback rate, and shows
 how the market price moved against what you paid.
 
@@ -30,7 +30,7 @@ how the market price moved against what you paid.
   Each row loads on its own with its own Retry, rates are refreshed when you come back to the
   screen, and a tap opens the metal or currency, where the profit, break-even price and full
   chart are.
-- **Currencies.** Keep a US dollar and a euro balance, valued at the NBRB rate, with the rate
+- **Currencies.** Keep a US dollar, a euro and a Chinese yuan balance, valued at the NBRB rate, with the rate
   history for the same periods as the metals.
 - **Three metals.** A separate portfolio for gold, silver and platinum, switched at the top of the screen.
 - **Portfolio summary.** Total weight, current value, profit or loss in BYN and percent, total spent

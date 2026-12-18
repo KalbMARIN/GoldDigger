@@ -100,6 +100,7 @@
     <string name="currencies_title">Currencies</string>
     <string name="currency_usd">USD</string>
     <string name="currency_eur">EUR</string>
+    <string name="currency_cny">CNY</string>
     <string name="currency_balance_label">Total</string>
     <string name="currency_balance_add">Add amount</string>
     <string name="currency_balance_edit">Edit amount</string>
@@ -123,7 +124,7 @@
     <string name="dashboard_add_first_purchase">Add your first purchase</string>
     <string name="dashboard_add_first_purchase_hint">Track gold, silver and platinum at NBRB prices</string>
     <string name="dashboard_add_currency">Add your first currency amount</string>
-    <string name="dashboard_add_currency_hint">Keep US dollars and euros next to your metals, at NBRB rates</string>
+    <string name="dashboard_add_currency_hint">Keep dollars, euros and yuan next to your metals, at NBRB rates</string>
     <plurals name="dashboard_a11y_grams">
         <item quantity="one">%1$s gram</item>
         <item quantity="other">%1$s grams</item>

@@ -14,6 +14,7 @@ data class GoldDiggerColors(
     val platinumChart: Color,
     val usdChart: Color,
     val eurChart: Color,
+    val cnyChart: Color,
 )
 
 val DarkGoldDiggerColors = GoldDiggerColors(
@@ -24,6 +25,7 @@ val DarkGoldDiggerColors = GoldDiggerColors(
     platinumChart = PlatinumChart,
     usdChart = UsdChart,
     eurChart = EurChart,
+    cnyChart = CnyChart,
 )
 
 val LocalGoldDiggerColors = staticCompositionLocalOf { DarkGoldDiggerColors }

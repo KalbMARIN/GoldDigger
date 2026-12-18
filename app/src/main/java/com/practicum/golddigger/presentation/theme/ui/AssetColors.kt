@@ -21,4 +21,5 @@ fun MetalType.chartColor(): Color = when (this) {
 fun CurrencyCode.chartColor(): Color = when (this) {
     CurrencyCode.USD -> GoldDiggerTheme.colors.usdChart
     CurrencyCode.EUR -> GoldDiggerTheme.colors.eurChart
+    CurrencyCode.CNY -> GoldDiggerTheme.colors.cnyChart
 }

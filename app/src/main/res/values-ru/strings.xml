@@ -106,6 +106,7 @@
     <string name="currencies_title">Валюты</string>
     <string name="currency_usd">USD</string>
     <string name="currency_eur">EUR</string>
+    <string name="currency_cny">CNY</string>
     <string name="currency_balance_label">Всего</string>
     <string name="currency_balance_add">Добавить сумму</string>
     <string name="currency_balance_edit">Изменить сумму</string>
@@ -129,7 +130,7 @@
     <string name="dashboard_add_first_purchase">Добавить первую покупку</string>
     <string name="dashboard_add_first_purchase_hint">Следите за золотом, серебром и платиной по ценам НБРБ</string>
     <string name="dashboard_add_currency">Добавить сумму в валюте</string>
-    <string name="dashboard_add_currency_hint">Учитывайте доллары и евро вместе с металлами по курсу НБРБ</string>
+    <string name="dashboard_add_currency_hint">Учитывайте доллары, евро и юани вместе с металлами по курсу НБРБ</string>
     <plurals name="dashboard_a11y_grams">
         <item quantity="one">%1$s грамм</item>
         <item quantity="few">%1$s грамма</item>
