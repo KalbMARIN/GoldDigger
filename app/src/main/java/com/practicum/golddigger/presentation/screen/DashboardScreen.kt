@@ -73,7 +73,8 @@ fun DashboardScreen(
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            // A little more air under the status bar than at the sides.
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SavingsCard(total = state.total)
@@ -82,6 +83,8 @@ fun DashboardScreen(
                 title = stringResource(R.string.dashboard_assets),
                 period = state.period,
                 onSelectPeriod = { onAction(DashboardAction.SelectPeriod(it)) },
+                // 12 dp of the column plus this: the list reads as its own section, not part of the card.
+                modifier = Modifier.padding(top = 12.dp),
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 metals?.rows?.forEach { row ->
