@@ -99,7 +99,7 @@
     <string name="navigate_back">Back</string>
     <string name="currencies_title">Currencies</string>
     <string name="currency_usd">USD</string>
-    <string name="currency_eur">Euro</string>
+    <string name="currency_eur">EUR</string>
     <string name="currency_balance_label">Total</string>
     <string name="currency_balance_add">Add amount</string>
     <string name="currency_balance_edit">Edit amount</string>

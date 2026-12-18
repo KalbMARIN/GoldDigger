@@ -105,7 +105,7 @@
     <string name="navigate_back">Назад</string>
     <string name="currencies_title">Валюты</string>
     <string name="currency_usd">USD</string>
-    <string name="currency_eur">Евро</string>
+    <string name="currency_eur">EUR</string>
     <string name="currency_balance_label">Всего</string>
     <string name="currency_balance_add">Добавить сумму</string>
     <string name="currency_balance_edit">Изменить сумму</string>
