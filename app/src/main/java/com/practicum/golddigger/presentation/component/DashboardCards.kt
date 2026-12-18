@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
+import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.HistoryPeriod
+import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
@@ -64,7 +66,10 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 private val CardShape = RoundedCornerShape(16.dp)
-private val TrendWidth = 64.dp
+private val AssetCardShape = RoundedCornerShape(22.dp)
+private val TrendWidth = 56.dp
+private val IconSize = 36.dp
+private val ValueWidth = 96.dp
 private val TrendHeight = 28.dp
 private const val DESCRIPTION_SEPARATOR = ", "
 private const val WEIGHT_DECIMALS = 3
@@ -138,27 +143,19 @@ fun SectionHeader(
                 .weight(1f)
                 .semantics { heading() },
         )
-        PeriodSelector(selected = period, onSelect = onSelectPeriod)
-    }
-}
-
-/** Rows of assets in one card. */
-@Composable
-fun AssetList(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(colors.surfaceVariant)
-            .gradientBorder(CardShape, colors),
-    ) {
-        content()
+        TabSelector(
+            options = HistoryPeriod.entries,
+            selected = period,
+            label = { stringResource(it.labelRes()) },
+            onSelect = onSelectPeriod,
+            compact = true,
+            description = { stringResource(it.descriptionRes()) },
+        )
     }
 }
 
 @Composable
-fun MetalRow(row: MetalRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () -> Unit) {
+fun MetalRow(row: MetalRowUi, onOpen: () -> Unit, onRetry: () -> Unit) {
     val formats = rememberNumberFormats()
     val name = stringResource(row.metal.labelRes())
     val worth = row.summary.currentWorth
@@ -169,8 +166,8 @@ fun MetalRow(row: MetalRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () 
         worthLoading = worth == null && row.price is MetalPriceUi.Loading,
         trend = row.trend,
         lineColor = row.metal.chartColor(),
+        symbol = row.metal.symbol(),
         hasError = row.hasError,
-        divided = divided,
         description = listOfNotNull(
             name,
             gramsDescription(row.summary.totalWeight, formats),
@@ -183,7 +180,7 @@ fun MetalRow(row: MetalRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () 
 }
 
 @Composable
-fun CurrencyRow(row: CurrencyRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () -> Unit) {
+fun CurrencyRow(row: CurrencyRowUi, onOpen: () -> Unit, onRetry: () -> Unit) {
     val formats = rememberNumberFormats()
     val name = stringResource(row.currency.labelRes())
     val balance = "${formats.money(row.balance)} ${row.currency.name}"
@@ -194,8 +191,8 @@ fun CurrencyRow(row: CurrencyRowUi, divided: Boolean, onOpen: () -> Unit, onRetr
         worthLoading = row.rate is RateUiState.Loading,
         trend = row.trend,
         lineColor = row.currency.chartColor(),
+        symbol = row.currency.symbol(),
         hasError = row.hasError,
-        divided = divided,
         description = listOfNotNull(
             name,
             balance,
@@ -209,9 +206,9 @@ fun CurrencyRow(row: CurrencyRowUi, divided: Boolean, onOpen: () -> Unit, onRetr
 
 /**
  * One asset: what it is and how much of it there is, how its price moved over the period, and its
- * value, under a line when it is [divided] from the row above. The whole row opens the asset's
- * screen and is read out as one [description]; Retry, shown when something failed to load, is a
- * separate target.
+ * value, in a card of its own that starts with the asset's [symbol] in its colour. The whole card
+ * opens the asset's screen and is read out as one [description]; Retry, shown when something
+ * failed to load, is a separate target.
  */
 @Composable
 private fun AssetRow(
@@ -221,21 +218,23 @@ private fun AssetRow(
     worthLoading: Boolean,
     trend: TrendUi,
     lineColor: Color,
+    symbol: String,
     hasError: Boolean,
-    divided: Boolean,
     description: String,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val formats = rememberNumberFormats()
-    if (divided) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(AssetCardShape)
+            .background(colors.surfaceVariant)
+            .gradientBorder(AssetCardShape, colors)
             .clickable(onClickLabel = stringResource(R.string.dashboard_open), role = Role.Button, onClick = onOpen)
             .heightIn(min = 64.dp)
-            .padding(start = 16.dp, end = if (hasError) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 12.dp, end = if (hasError) 4.dp else 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -243,8 +242,9 @@ private fun AssetRow(
                 .weight(1f)
                 .clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            AssetIcon(symbol, lineColor)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
@@ -263,7 +263,8 @@ private fun AssetRow(
                 )
             }
             TrendLine(trend, lineColor)
-            Column(modifier = Modifier.widthIn(min = 88.dp), horizontalAlignment = Alignment.End) {
+            // One width for every card, so the lines of all assets stand in one column.
+            Column(modifier = Modifier.widthIn(min = ValueWidth), horizontalAlignment = Alignment.End) {
                 Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (worthLoading) {
                         SmallProgress()
@@ -288,6 +289,32 @@ private fun AssetRow(
             }
         }
     }
+}
+
+/** A round badge with the asset's symbol in its colour, like a coin. */
+@Composable
+private fun AssetIcon(symbol: String, color: Color) {
+    Box(
+        modifier = Modifier
+            .size(IconSize)
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = symbol, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
+// Chemical symbols for the metals, signs for the currencies: short and the same in any language.
+private fun MetalType.symbol(): String = when (this) {
+    MetalType.GOLD -> "Au"
+    MetalType.SILVER -> "Ag"
+    MetalType.PLATINUM -> "Pt"
+}
+
+private fun CurrencyCode.symbol(): String = when (this) {
+    CurrencyCode.USD -> "$"
+    CurrencyCode.EUR -> "€"
 }
 
 /** The price over the period as a line in the asset's own colour. */

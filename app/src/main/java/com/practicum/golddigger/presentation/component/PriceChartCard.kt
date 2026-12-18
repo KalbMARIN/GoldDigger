@@ -152,9 +152,8 @@ private fun ChartMessage(text: String) {
     )
 }
 
-/** 1M / 6M / 1Y / All tabs, shared by the charts and the dashboard. */
 @Composable
-fun PeriodSelector(
+private fun PeriodSelector(
     selected: HistoryPeriod,
     onSelect: (HistoryPeriod) -> Unit,
     modifier: Modifier = Modifier,
@@ -187,7 +186,7 @@ fun PeriodSelector(
 }
 
 @StringRes
-private fun HistoryPeriod.labelRes(): Int = when (this) {
+internal fun HistoryPeriod.labelRes(): Int = when (this) {
     HistoryPeriod.MONTH -> R.string.chart_period_month
     HistoryPeriod.HALF_YEAR -> R.string.chart_period_half_year
     HistoryPeriod.YEAR -> R.string.chart_period_year
@@ -195,7 +194,7 @@ private fun HistoryPeriod.labelRes(): Int = when (this) {
 }
 
 @StringRes
-private fun HistoryPeriod.descriptionRes(): Int = when (this) {
+internal fun HistoryPeriod.descriptionRes(): Int = when (this) {
     HistoryPeriod.MONTH -> R.string.chart_period_month_description
     HistoryPeriod.HALF_YEAR -> R.string.chart_period_half_year_description
     HistoryPeriod.YEAR -> R.string.chart_period_year_description

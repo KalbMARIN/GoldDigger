@@ -24,7 +24,6 @@ import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.presentation.component.AddCurrencyCard
 import com.practicum.golddigger.presentation.component.AddFirstPurchaseCard
-import com.practicum.golddigger.presentation.component.AssetList
 import com.practicum.golddigger.presentation.component.CurrencyRow
 import com.practicum.golddigger.presentation.component.MetalRow
 import com.practicum.golddigger.presentation.component.SavingsCard
@@ -84,23 +83,20 @@ fun DashboardScreen(
                 period = state.period,
                 onSelectPeriod = { onAction(DashboardAction.SelectPeriod(it)) },
             )
-            AssetList {
-                val metalRows = metals?.rows.orEmpty()
-                metalRows.forEachIndexed { index, row ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                metals?.rows?.forEach { row ->
                     key(row.metal) {
                         MetalRow(
                             row = row,
-                            divided = index > 0,
                             onOpen = { onOpenMetal(row.metal) },
                             onRetry = { onAction(DashboardAction.RetryMetal(row.metal)) },
                         )
                     }
                 }
-                currencies?.rows.orEmpty().forEachIndexed { index, row ->
+                currencies?.rows?.forEach { row ->
                     key(row.currency) {
                         CurrencyRow(
                             row = row,
-                            divided = metalRows.isNotEmpty() || index > 0,
                             onOpen = { onOpenCurrency(row.currency) },
                             onRetry = { onAction(DashboardAction.RetryCurrency(row.currency)) },
                         )
