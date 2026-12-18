@@ -74,7 +74,7 @@ fun DashboardScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             // A little more air under the status bar than at the sides.
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SavingsCard(total = state.total)
