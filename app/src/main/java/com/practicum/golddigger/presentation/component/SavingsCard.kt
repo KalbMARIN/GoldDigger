@@ -131,7 +131,7 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
             }
             when (val shown = ready?.change) {
                 is TotalChangeUi.Ready -> Chip(
-                    text = "${if (shown.amount.signum() >= 0) "▲" else "▼"} ${formats.percent(shown.percent.abs())}",
+                    text = signedPercentText(shown.percent, formats),
                     modifier = Modifier.padding(start = 8.dp),
                 )
                 TotalChangeUi.Loading, null -> ShimmerBlock(
@@ -170,6 +170,14 @@ fun SavingsCard(total: TotalUi, modifier: Modifier = Modifier) {
         }
     }
 }
+
+// "+2.7%" or "-2.7%", as in the asset rows; a change that rounds to zero has no sign.
+private fun signedPercentText(percent: BigDecimal, formats: NumberFormats): String =
+    if (percent.setScale(1, RoundingMode.HALF_UP).signum() == 0) {
+        formats.percent(BigDecimal.ZERO)
+    } else {
+        formats.signedPercent(percent)
+    }
 
 @Composable
 private fun Chip(text: String, modifier: Modifier = Modifier) {
