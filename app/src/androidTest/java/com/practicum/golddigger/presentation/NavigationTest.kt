@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -131,7 +132,8 @@ class NavigationTest {
     }
 
     private fun assertDashboard() {
-        composeRule.onNodeWithText(string(R.string.dashboard_total_title)).assertIsDisplayed()
+        // The savings card is read out as one description that starts with its title.
+        composeRule.onNode(hasContentDescription(string(R.string.dashboard_total_title), substring = true)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(string(R.string.navigate_back)).assertDoesNotExist()
     }
 

@@ -27,8 +27,8 @@ import com.practicum.golddigger.presentation.component.AddFirstPurchaseCard
 import com.practicum.golddigger.presentation.component.AssetList
 import com.practicum.golddigger.presentation.component.CurrencyRow
 import com.practicum.golddigger.presentation.component.MetalRow
+import com.practicum.golddigger.presentation.component.SavingsCard
 import com.practicum.golddigger.presentation.component.SectionHeader
-import com.practicum.golddigger.presentation.component.TotalHeader
 import com.practicum.golddigger.presentation.model.CurrenciesUi
 import com.practicum.golddigger.presentation.model.DashboardAction
 import com.practicum.golddigger.presentation.model.DashboardUiState
@@ -77,7 +77,7 @@ fun DashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TotalHeader(total = state.total)
+        SavingsCard(total = state.total)
         if (metals != null || currencies != null) {
             SectionHeader(
                 title = stringResource(R.string.dashboard_assets),

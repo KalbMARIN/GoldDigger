@@ -21,8 +21,9 @@ how the market price moved against what you paid.
 
 ## Features
 
-- **Dashboard.** The start screen shows the total of all savings in BYN and, under it, one list
-  of everything you hold: a row for every metal you bought and every currency you keep. A row
+- **Dashboard.** The start screen opens with a gold card: the total of all savings in BYN, how
+  NBRB prices moved the value of what you hold over the period (in percent and in BYN) and a bar
+  chart of that value. Under it is one list of everything you hold: a row for every metal you bought and every currency you keep. A row
   shows how much you have, what it is worth in BYN, and a small NBRB chart with how much the price
   moved over the period chosen above the list (1M, 6M, 1Y or all time; kept after rotation and
   after the system closes the app). The total names the assets it leaves out for lack of a rate.

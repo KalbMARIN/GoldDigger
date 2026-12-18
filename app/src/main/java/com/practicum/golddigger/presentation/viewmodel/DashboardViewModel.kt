@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.practicum.golddigger.domain.currency.CurrencyMath
+import com.practicum.golddigger.domain.history.HeldHistory
 import com.practicum.golddigger.domain.history.PriceChange
+import com.practicum.golddigger.domain.history.SavingsHistory
 import com.practicum.golddigger.domain.model.CurrencyCode
 import com.practicum.golddigger.domain.model.HistoryPeriod
 import com.practicum.golddigger.domain.model.MetalType
 import com.practicum.golddigger.domain.model.Portfolio
 import com.practicum.golddigger.domain.model.PriceHistory
+import com.practicum.golddigger.domain.model.PricePoint
 import com.practicum.golddigger.domain.portfolio.CurrencyHolding
 import com.practicum.golddigger.domain.portfolio.SavingsCalculator
 import com.practicum.golddigger.domain.result.DomainError
@@ -28,6 +31,7 @@ import com.practicum.golddigger.presentation.model.MetalPriceUi
 import com.practicum.golddigger.presentation.model.MetalRowUi
 import com.practicum.golddigger.presentation.model.MetalsUi
 import com.practicum.golddigger.presentation.model.RateUiState
+import com.practicum.golddigger.presentation.model.TotalChangeUi
 import com.practicum.golddigger.presentation.model.TotalUi
 import com.practicum.golddigger.presentation.model.TrendUi
 import com.practicum.golddigger.presentation.model.toUi
@@ -123,8 +127,14 @@ class DashboardViewModel @Inject constructor(
             }
         }
 
-    private val totalUi: Flow<TotalUi> =
-        combine(holdings, balances, metalRefreshes, currencyRates, ::total)
+    private val totalUi: Flow<TotalUi> = combine(
+        holdings,
+        balances,
+        metalRefreshes,
+        currencyRates,
+        combine(period, metalTrends, currencyTrends, ::Trends),
+        ::total,
+    )
 
     val state: StateFlow<DashboardUiState> = combine(totalUi, period, metalRows, currencyRows, ::DashboardUiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, DashboardUiState())
@@ -209,8 +219,7 @@ class DashboardViewModel @Inject constructor(
                 }
                 val loading = LoadedTrend(request.period, request.firstPurchaseDate, TrendUi.Loading)
                 metalTrends.update { it + (metal to loading) }
-                val trend = trendOf(getPriceHistory(metal, request.period, request.firstPurchaseDate))
-                metalTrends.update { it + (metal to loading.copy(trend = trend)) }
+                metalTrends.update { it + (metal to loaded(loading, getPriceHistory(metal, request.period, request.firstPurchaseDate))) }
             }
     }
 
@@ -248,29 +257,26 @@ class DashboardViewModel @Inject constructor(
                 }
                 val loading = LoadedTrend(request.period, firstPurchaseDate = null, TrendUi.Loading)
                 currencyTrends.update { it + (currency to loading) }
-                val trend = trendOf(getCurrencyHistory(currency, request.period))
-                currencyTrends.update { it + (currency to loading.copy(trend = trend)) }
+                currencyTrends.update { it + (currency to loaded(loading, getCurrencyHistory(currency, request.period))) }
             }
     }
 
-    private fun trendOf(outcome: Outcome<PriceHistory>): TrendUi = when (outcome) {
-        is Outcome.Failure -> TrendUi.Error(outcome.error)
+    private fun loaded(loading: LoadedTrend, outcome: Outcome<PriceHistory>): LoadedTrend = when (outcome) {
+        is Outcome.Failure -> loading.copy(trend = TrendUi.Error(outcome.error))
         is Outcome.Success -> {
             val points = outcome.value.points
             if (points.isEmpty()) {
-                TrendUi.Empty
+                loading.copy(trend = TrendUi.Empty)
             } else {
-                TrendUi.Ready(sample(points.map { it.pricePerGram }), PriceChange.percent(points))
+                val values = points.map { it.pricePerGram }
+                loading.copy(trend = TrendUi.Ready(sample(values, MAX_TREND_POINTS), PriceChange.percent(points)), prices = points)
             }
         }
     }
 
     private fun metalRow(portfolio: Portfolio, period: HistoryPeriod, refresh: Refresh?, loaded: LoadedTrend?): MetalRowUi {
         val valuation = portfolio.summary.valuation
-        // A trend answers one period (and one first purchase for "All"); another one is not shown.
-        val trend = loaded?.takeIf {
-            it.period == period && it.firstPurchaseDate == firstPurchaseDate(period, portfolio.purchases.map { p -> p.date })
-        }
+        val trend = loaded?.answering(period, portfolio)
         return MetalRowUi(
             metal = portfolio.metal,
             summary = portfolio.summary.toUi(),
@@ -298,7 +304,7 @@ class DashboardViewModel @Inject constructor(
             balance = balance,
             rate = rate ?: RateUiState.Loading,
             worth = perUnit?.let { CurrencyMath.worth(balance, it) },
-            trend = loaded?.takeIf { it.period == period }?.trend ?: TrendUi.Loading,
+            trend = loaded?.answering(period)?.trend ?: TrendUi.Loading,
         )
     }
 
@@ -308,6 +314,7 @@ class DashboardViewModel @Inject constructor(
         balances: Map<CurrencyCode, BigDecimal?>?,
         refreshes: Map<MetalType, Refresh>,
         rates: Map<CurrencyCode, RateUiState>,
+        trends: Trends,
     ): TotalUi {
         if (holdings == null || balances == null) return TotalUi.Loading
         val total = SavingsCalculator.total(
@@ -318,8 +325,30 @@ class DashboardViewModel @Inject constructor(
         )
         val rateStillLoading = total.missingMetals.any { refreshes[it].let { r -> r == null || r == Refresh.Loading } } ||
             total.missingCurrencies.any { rates[it] !is RateUiState.Error }
-        return if (rateStillLoading) TotalUi.Loading else TotalUi.Ready(total)
+        return if (rateStillLoading) TotalUi.Loading else TotalUi.Ready(total, totalChange(holdings, balances, trends))
     }
+
+    // Prices of every held asset over the period; one missing would leave its value out unseen.
+    private fun totalChange(holdings: List<Portfolio>, balances: Map<CurrencyCode, BigDecimal?>, trends: Trends): TotalChangeUi {
+        val held = holdings.filter { it.summary.totalWeight.signum() > 0 }.map { portfolio ->
+            portfolio.summary.totalWeight to trends.metals[portfolio.metal]?.answering(trends.period, portfolio)
+        } + heldCurrencies(balances).map { currency ->
+            balances.getValue(currency)!! to trends.currencies[currency]?.answering(trends.period)
+        }
+        if (held.isEmpty()) return TotalChangeUi.Unavailable
+        if (held.any { (_, loaded) -> loaded == null || loaded.trend == TrendUi.Loading }) return TotalChangeUi.Loading
+        val histories = held.map { (amount, loaded) -> HeldHistory(amount, loaded?.prices ?: return TotalChangeUi.Unavailable) }
+        val series = SavingsHistory.series(histories)
+        val change = SavingsHistory.change(series) ?: return TotalChangeUi.Unavailable
+        return TotalChangeUi.Ready(change.amount, change.percent, sample(series.map { it.value }, MAX_TOTAL_BARS))
+    }
+
+    // A trend answers one period (and one first purchase for "All"); another one is not used.
+    private fun LoadedTrend.answering(period: HistoryPeriod, portfolio: Portfolio): LoadedTrend? = takeIf {
+        it.period == period && it.firstPurchaseDate == firstPurchaseDate(period, portfolio.purchases.map { p -> p.date })
+    }
+
+    private fun LoadedTrend.answering(period: HistoryPeriod): LoadedTrend? = takeIf { it.period == period }
 
     private fun heldMetals(holdings: List<Portfolio>?): List<MetalType> {
         val held = holdings.orEmpty().map { it.metal }.toSet()
@@ -362,6 +391,14 @@ class DashboardViewModel @Inject constructor(
         val period: HistoryPeriod,
         val firstPurchaseDate: LocalDate?,
         val trend: TrendUi,
+        /** Every NBRB price of the period, for the total; null until they are loaded. */
+        val prices: List<PricePoint>? = null,
+    )
+
+    private data class Trends(
+        val period: HistoryPeriod,
+        val metals: Map<MetalType, LoadedTrend>,
+        val currencies: Map<CurrencyCode, LoadedTrend>,
     )
 
     private companion object {
@@ -371,10 +408,13 @@ class DashboardViewModel @Inject constructor(
         /** A row's chart is a few dozen pixels wide: more points than this draw nothing new. */
         const val MAX_TREND_POINTS = 120
 
+        /** Bars under the total; thinner ones would not tell more. */
+        const val MAX_TOTAL_BARS = 24
+
         /** Every n-th value, always keeping the last one, which the change ends on. */
-        fun sample(values: List<BigDecimal>): List<BigDecimal> {
-            if (values.size <= MAX_TREND_POINTS) return values
-            val step = (values.size + MAX_TREND_POINTS - 1) / MAX_TREND_POINTS
+        fun sample(values: List<BigDecimal>, max: Int): List<BigDecimal> {
+            if (values.size <= max) return values
+            val step = (values.size + max - 1) / max
             val sampled = values.filterIndexed { index, _ -> index % step == 0 }
             return if ((values.size - 1) % step == 0) sampled else sampled + values.last()
         }

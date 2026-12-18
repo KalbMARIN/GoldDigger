@@ -16,6 +16,7 @@ import com.practicum.golddigger.presentation.model.MetalPriceUi
 import com.practicum.golddigger.presentation.model.MetalRowUi
 import com.practicum.golddigger.presentation.model.MetalsUi
 import com.practicum.golddigger.presentation.model.RateUiState
+import com.practicum.golddigger.presentation.model.TotalChangeUi
 import com.practicum.golddigger.presentation.model.TotalUi
 import com.practicum.golddigger.presentation.model.TrendUi
 import org.junit.Assert.assertEquals
@@ -346,6 +347,56 @@ class DashboardViewModelTest {
         assertTrue(total.isPartial)
     }
 
+
+    // Change of the total
+
+    @Test
+    fun `total shows how the prices moved what is held over the period`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("380"))
+        fakes.setBalances(CurrencyCode.USD to "100")
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.single().respond("3")
+        assertEquals(TotalChangeUi.Loading, viewModel.state.value.totalChange())
+
+        fakes.getPriceHistory.calls.single().respond("400", "420")
+        assertEquals(TotalChangeUi.Loading, viewModel.state.value.totalChange())
+        fakes.currency.getHistory.calls.single().respond("3", "3.2")
+
+        // 2 g from 400 to 420 and 100 USD from 3 to 3.2: 1100 to 1160.
+        val change = viewModel.state.value.totalChange() as TotalChangeUi.Ready
+        assertEquals(0, BigDecimal("60").compareTo(change.amount))
+        assertEquals(BigDecimal("5.45"), change.percent.setScale(2, RoundingMode.HALF_UP))
+        assertEquals(listOf(0, 0), listOf("1100", "1160").zip(change.bars) { expected, bar -> BigDecimal(expected).compareTo(bar) })
+    }
+
+    @Test
+    fun `a held asset without prices leaves the change out rather than shrinking it`() {
+        fakes.addPurchase(MetalType.GOLD, "2", "400")
+        fakes.source.setBankRate(MetalType.GOLD, BigDecimal("380"))
+        fakes.setBalances(CurrencyCode.USD to "100")
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.single().respond("3")
+
+        fakes.getPriceHistory.calls.single().respond("400", "420")
+        fakes.currency.getHistory.calls.single().fail(DomainError.Network)
+
+        assertEquals(TotalChangeUi.Unavailable, viewModel.state.value.totalChange())
+    }
+
+    @Test
+    fun `change of an old period is not shown under a new one`() {
+        fakes.setBalances(CurrencyCode.USD to "100")
+        val viewModel = fakes.createViewModel()
+        fakes.currency.getRate.calls.single().respond("3")
+        fakes.currency.getHistory.calls.single().respond("3", "3.2")
+        assertTrue(viewModel.state.value.totalChange() is TotalChangeUi.Ready)
+
+        viewModel.onAction(DashboardAction.SelectPeriod(HistoryPeriod.YEAR))
+
+        assertEquals(TotalChangeUi.Loading, viewModel.state.value.totalChange())
+    }
+
     // Retry and return
 
     @Test
@@ -459,6 +510,8 @@ class DashboardViewModelTest {
         assertEquals(2, fakes.getPriceHistory.calls.size)
         assertEquals(2, fakes.currency.getHistory.calls.size)
     }
+
+    private fun DashboardUiState.totalChange(): TotalChangeUi = (total as TotalUi.Ready).change
 
     private fun DashboardUiState.metalRow(metal: MetalType): MetalRowUi =
         (metals as MetalsUi.Ready).rows.single { it.metal == metal }

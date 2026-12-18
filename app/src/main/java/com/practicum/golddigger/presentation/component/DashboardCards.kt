@@ -47,7 +47,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
 import com.practicum.golddigger.domain.model.HistoryPeriod
-import com.practicum.golddigger.domain.portfolio.SavingsTotal
 import com.practicum.golddigger.presentation.format.CURRENCY_BYN
 import com.practicum.golddigger.presentation.format.NO_VALUE
 import com.practicum.golddigger.presentation.format.NumberFormats
@@ -56,7 +55,6 @@ import com.practicum.golddigger.presentation.model.CurrencyRowUi
 import com.practicum.golddigger.presentation.model.MetalPriceUi
 import com.practicum.golddigger.presentation.model.MetalRowUi
 import com.practicum.golddigger.presentation.model.RateUiState
-import com.practicum.golddigger.presentation.model.TotalUi
 import com.practicum.golddigger.presentation.model.TrendUi
 import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
@@ -69,50 +67,6 @@ private val TrendWidth = 64.dp
 private val TrendHeight = 28.dp
 private const val DESCRIPTION_SEPARATOR = ", "
 private const val WEIGHT_DECIMALS = 3
-
-@Composable
-fun TotalHeader(total: TotalUi, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val formats = rememberNumberFormats()
-    Column(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }) {
-        Text(
-            text = stringResource(R.string.dashboard_total_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.onSurfaceVariant,
-        )
-        Box(modifier = Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
-            when (total) {
-                TotalUi.Loading -> CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = colors.primary,
-                    strokeWidth = 2.dp,
-                )
-
-                is TotalUi.Ready -> Text(
-                    text = moneyText(total.total.amount, formats, MaterialTheme.typography.headlineMedium.toSpanStyle()),
-                    color = colors.primary,
-                )
-            }
-        }
-        if (total is TotalUi.Ready) {
-            missingText(total.total)?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-@ReadOnlyComposable
-private fun missingText(total: SavingsTotal): String? {
-    val names = total.missingMetals.map { stringResource(it.labelRes()) } +
-        total.missingCurrencies.map { stringResource(it.labelRes()) }
-    return when {
-        total.amount == null -> stringResource(R.string.dashboard_total_unknown)
-        names.isNotEmpty() -> stringResource(R.string.dashboard_total_excluding, names.joinToString(DESCRIPTION_SEPARATOR))
-        else -> null
-    }
-}
 
 @Composable
 fun AddFirstPurchaseCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {

@@ -23,7 +23,27 @@ sealed interface TotalUi {
     /** Some asset is still being read or valued: a sum now would look final while it is not. */
     data object Loading : TotalUi
 
-    data class Ready(val total: SavingsTotal) : TotalUi
+    data class Ready(
+        val total: SavingsTotal,
+        /** How the prices moved the value of what is held over the period. */
+        val change: TotalChangeUi = TotalChangeUi.Loading,
+    ) : TotalUi
+}
+
+@Immutable
+sealed interface TotalChangeUi {
+    data object Loading : TotalChangeUi
+
+    /** Some held asset has no prices for the period: a change of the rest would mislead. */
+    data object Unavailable : TotalChangeUi
+
+    data class Ready(
+        /** In BYN, from the first day of the period to the last. */
+        val amount: BigDecimal,
+        val percent: BigDecimal,
+        /** Value of the savings over the period, a few dozen days at most, oldest first. */
+        val bars: List<BigDecimal>,
+    ) : TotalChangeUi
 }
 
 /** A row for every metal with purchases. */
