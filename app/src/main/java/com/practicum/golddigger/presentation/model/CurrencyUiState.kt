@@ -47,6 +47,7 @@ sealed interface CurrencyAction {
     data class SelectPeriod(val period: HistoryPeriod) : CurrencyAction
     data object RetryRate : CurrencyAction
     data object RetryHistory : CurrencyAction
+    data object ScreenShown : CurrencyAction
     /** Opens the sheet that replaces the whole amount. */
     data object OpenBalanceSheet : CurrencyAction
 

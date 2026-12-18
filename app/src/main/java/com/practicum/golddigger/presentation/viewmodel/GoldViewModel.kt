@@ -98,6 +98,10 @@ class GoldViewModel @Inject constructor(
 
     private val historyRetries = MutableStateFlow(0)
 
+    // The day rates and history were asked for: a new one asks again, so a screen kept in memory
+    // overnight does not stop at yesterday.
+    private val day = MutableStateFlow(LocalDate.now(clock))
+
     private val history = MutableStateFlow<HistoryState>(HistoryState.Loading)
 
     private var openPriceDialogAfterRefresh = false
@@ -139,7 +143,7 @@ class GoldViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(selectedMetal, refreshTicks) { metal, _ -> metal }
+            combine(selectedMetal, refreshTicks, day) { metal, _, _ -> metal }
                 .collectLatest(::refreshPrice)
         }
 
@@ -149,8 +153,8 @@ class GoldViewModel @Inject constructor(
                 flags.map { it.isGraphView },
                 portfolio,
                 chartPeriod,
-                historyRetries,
-            ) { metal, isGraphView, portfolio, period, retries ->
+                combine(historyRetries, day, ::Pair),
+            ) { metal, isGraphView, portfolio, period, (retries, day) ->
                 when {
                     !isGraphView -> HistoryRequest.Hidden
                     portfolio?.metal != metal -> HistoryRequest.Waiting
@@ -161,6 +165,7 @@ class GoldViewModel @Inject constructor(
                             .takeIf { period == HistoryPeriod.ALL }
                             ?.minOfOrNull { it.date },
                         attempt = retries,
+                        day = day,
                     )
                 }
             }
@@ -189,6 +194,8 @@ class GoldViewModel @Inject constructor(
             is GoldAction.UndoDelete -> restore(action.purchase)
             is GoldAction.DismissUndo -> dismissUndo(action.purchase)
             is GoldAction.EditPurchase -> openEditSheet(action.purchase)
+
+            GoldAction.ScreenShown -> refreshDay()
 
             GoldAction.RefreshPrices -> {
                 openPriceDialogAfterRefresh = true
@@ -288,6 +295,7 @@ class GoldViewModel @Inject constructor(
         val weight = sheet.weightInput.valueOrNull ?: return
         val price = sheet.priceInput.valueOrNull ?: return
         val metal = selectedMetal.value
+        refreshDay()
 
         updateAddSheet { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -382,6 +390,10 @@ class GoldViewModel @Inject constructor(
         flags.update { it.copy(addSheet = transform(it.addSheet)) }
     }
 
+    private fun refreshDay() {
+        day.value = LocalDate.now(clock)
+    }
+
     private fun newAddSheet() = AddGoldState(date = LocalDate.now(clock))
 
     private fun finishEditing(flags: ScreenFlags) = flags.copy(addSheet = flags.draft ?: newAddSheet(), draft = null)
@@ -408,6 +420,7 @@ class GoldViewModel @Inject constructor(
             val period: HistoryPeriod,
             val firstPurchaseDate: LocalDate?,
             val attempt: Int,
+            val day: LocalDate,
         ) : HistoryRequest
     }
 

@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
+import java.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GoldViewModelChartTest {
@@ -226,5 +227,55 @@ class GoldViewModelChartTest {
 
         advanceUntilIdle()
         assertTrue(viewModel.state.value.chart is ChartUiState.Ready)
+    }
+
+    @Test
+    fun `chart and rate are asked again when the screen is shown on a new day`() = runTest {
+        val clock = MutableClock(fixedClock.instant())
+        val fakes = FakeUseCases(holdRequests = true, clock = clock)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+        val ratesBefore = fakes.refreshMarketRate.calls.size
+
+        clock.instant = clock.instant.plus(Duration.ofDays(1))
+        viewModel.onAction(GoldAction.ScreenShown)
+
+        assertEquals(2, fakes.getPriceHistory.calls.size)
+        assertEquals(ratesBefore + 1, fakes.refreshMarketRate.calls.size)
+    }
+
+    @Test
+    fun `screen shown again on the same day asks for nothing`() = runTest {
+        val fakes = FakeUseCases(holdRequests = true)
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        fakes.getPriceHistory.calls.single().respond("200.0", "210.0")
+        val ratesBefore = fakes.refreshMarketRate.calls.size
+
+        viewModel.onAction(GoldAction.ScreenShown)
+
+        assertEquals(1, fakes.getPriceHistory.calls.size)
+        assertEquals(ratesBefore, fakes.refreshMarketRate.calls.size)
+    }
+
+    @Test
+    fun `saving a purchase on a new day reloads the chart up to that day`() = runTest {
+        val clock = MutableClock(fixedClock.instant())
+        val fakes = FakeUseCases(clock = clock)
+        fakes.source.purchases.getValue(MetalType.GOLD).value = listOf(
+            Purchase(1, MetalType.GOLD, BigDecimal.ONE, BigDecimal("250"), TODAY.minusMonths(2)),
+        )
+        val viewModel = fakes.createViewModel()
+        viewModel.onAction(GoldAction.ChangeViewMode(isGraphView = true))
+        val loadsBefore = fakes.getPriceHistory.calls.size
+
+        clock.instant = clock.instant.plus(Duration.ofDays(1))
+        viewModel.onAction(GoldAction.OpenAddSheet)
+        viewModel.onAction(GoldAction.OnWeightChanged("1"))
+        viewModel.onAction(GoldAction.OnPriceChanged("300"))
+        viewModel.onAction(GoldAction.SavePurchase)
+
+        assertTrue(fakes.getPriceHistory.calls.size > loadsBefore)
     }
 }

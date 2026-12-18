@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Duration
 
 class CurrencyViewModelTest {
 
@@ -354,5 +355,32 @@ class CurrencyViewModelTest {
         viewModel.onAction(CurrencyAction.OpenAddSheet)
         viewModel.onAction(CurrencyAction.SaveBalance("5"))
         assertEquals(listOf(SavedBalance(CurrencyCode.USD, BigDecimal("25"))), fakes.saveBalance.saved)
+    }
+
+    @Test
+    fun `rate and history are asked again when the screen is shown on a new day`() {
+        val clock = MutableClock(fixedClock.instant())
+        val fakes = FakeCurrencyUseCases(clock)
+        val viewModel = fakes.createViewModel()
+        fakes.getRate.calls.single().respond("3.0385")
+        fakes.getHistory.calls.single().respond("3.0", "3.1")
+
+        clock.instant = clock.instant.plus(Duration.ofDays(1))
+        viewModel.onAction(CurrencyAction.ScreenShown)
+
+        assertEquals(2, fakes.getRate.calls.size)
+        assertEquals(2, fakes.getHistory.calls.size)
+    }
+
+    @Test
+    fun `screen shown again on the same day asks for nothing`() {
+        val viewModel = fakes.createViewModel()
+        fakes.getRate.calls.single().respond("3.0385")
+        fakes.getHistory.calls.single().respond("3.0", "3.1")
+
+        viewModel.onAction(CurrencyAction.ScreenShown)
+
+        assertEquals(1, fakes.getRate.calls.size)
+        assertEquals(1, fakes.getHistory.calls.size)
     }
 }

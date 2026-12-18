@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.math.BigDecimal
+import java.time.Clock
 
 /** Arguments the navigation library puts into the handle for a Currency route. */
 fun currencyHandle(currency: CurrencyCode) = SavedStateHandle(mapOf("currency" to currency))
@@ -114,7 +115,7 @@ class CurrencyHistoryRequest(val currency: CurrencyCode, val period: HistoryPeri
     }
 }
 
-class FakeCurrencyUseCases {
+class FakeCurrencyUseCases(private val clock: Clock = fixedClock) {
     val observeBalance = FakeObserveCurrencyBalance()
     val saveBalance = FakeSaveCurrencyBalance(observeBalance)
     val getRate = FakeGetCurrencyRate()
@@ -127,6 +128,7 @@ class FakeCurrencyUseCases {
         getHistory = getHistory,
         chartModelBuilder = ChartModelBuilder(),
         chartDispatcher = UnconfinedTestDispatcher(),
+        clock = clock,
         savedStateHandle = savedStateHandle,
     )
 }

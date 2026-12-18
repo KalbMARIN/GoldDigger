@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,6 +58,7 @@ class CurrencyViewModel @Inject constructor(
     private val chartModelBuilder: ChartModelBuilder,
     @DefaultDispatcher private val chartDispatcher: CoroutineDispatcher,
     private val savedStateHandle: SavedStateHandle,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val selected: StateFlow<CurrencyCode> =
@@ -65,6 +68,10 @@ class CurrencyViewModel @Inject constructor(
 
     private val rateRetries = MutableStateFlow(0)
     private val historyRetries = MutableStateFlow(0)
+
+    // The day the rate and history were asked for: a new one asks again, so a screen kept in
+    // memory overnight does not stop at yesterday.
+    private val day = MutableStateFlow(LocalDate.now(clock))
     private val balanceSheet = MutableStateFlow<BalanceSheetMode?>(null)
 
     // Every result carries the request it answers, so a stale one never shows under a new choice.
@@ -111,7 +118,7 @@ class CurrencyViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(selected, rateRetries) { currency, _ -> currency }.collectLatest { currency ->
+            combine(selected, rateRetries, day) { currency, _, _ -> currency }.collectLatest { currency ->
                 rate.value = Tagged(currency, RateUiState.Loading)
                 val result = when (val outcome = getRate(currency)) {
                     is Outcome.Success -> RateUiState.Ready(outcome.value)
@@ -121,7 +128,7 @@ class CurrencyViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            combine(selected, period, historyRetries) { currency, period, _ -> currency to period }
+            combine(selected, period, historyRetries, day) { currency, period, _, _ -> currency to period }
                 .collectLatest { (currency, period) ->
                     history.value = null
                     history.value = HistoryResult(currency, period, getHistory(currency, period))
@@ -135,6 +142,7 @@ class CurrencyViewModel @Inject constructor(
             is CurrencyAction.SelectPeriod -> savedStateHandle[PERIOD_KEY] = action.period
             CurrencyAction.RetryRate -> rateRetries.update { it + 1 }
             CurrencyAction.RetryHistory -> historyRetries.update { it + 1 }
+            CurrencyAction.ScreenShown -> day.value = LocalDate.now(clock)
             CurrencyAction.OpenBalanceSheet -> openBalanceSheet(BalanceSheetMode.EDIT)
             CurrencyAction.OpenAddSheet -> openBalanceSheet(BalanceSheetMode.ADD)
             CurrencyAction.CloseBalanceSheet -> balanceSheet.value = null

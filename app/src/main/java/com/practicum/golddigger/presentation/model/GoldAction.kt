@@ -21,6 +21,7 @@ sealed interface GoldAction {
     data object CloseDatePicker : GoldAction
     data class OnDateSelected(val timestamp: Long?) : GoldAction
     data object RefreshPrices : GoldAction
+    data object ScreenShown : GoldAction
     data class SelectMetal(val metal: MetalType) : GoldAction
     data class ChangeViewMode(val isGraphView: Boolean) : GoldAction
     data class SelectPeriod(val period: HistoryPeriod) : GoldAction

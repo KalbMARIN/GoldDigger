@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -70,6 +71,11 @@ private val BACKUP_PICKER_TYPES = arrayOf(BACKUP_MIME_TYPE, "text/plain", "appli
 @Composable
 fun PortfolioRoute(viewModel: GoldViewModel, onBack: (() -> Unit)?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Fires on return from another screen and from the background; a new day asks for fresh rates.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onAction(GoldAction.ScreenShown)
+        onStopOrDispose { }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
