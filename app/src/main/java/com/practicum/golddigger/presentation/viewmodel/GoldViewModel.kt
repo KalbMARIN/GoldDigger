@@ -139,7 +139,7 @@ class GoldViewModel @Inject constructor(
                 chartPeriod = period,
                 chart = chart,
             )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, GoldDiggerState())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, GoldDiggerState(selectedMetal = selectedMetal.value))
 
     init {
         viewModelScope.launch {

@@ -114,7 +114,12 @@ class CurrencyViewModel @Inject constructor(
                 chart = if (currentHistory != null) chart else ChartUiState.Loading,
                 balanceSheet = choice.balanceSheet,
             )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, CurrencyUiState())
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            // The first frame already shows the chosen currency and period.
+            CurrencyUiState(selected = selected.value, period = period.value),
+        )
 
     init {
         viewModelScope.launch {
