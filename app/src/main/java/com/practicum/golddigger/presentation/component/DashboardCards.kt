@@ -58,6 +58,7 @@ import com.practicum.golddigger.presentation.model.RateUiState
 import com.practicum.golddigger.presentation.model.TrendUi
 import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
+import com.practicum.golddigger.presentation.theme.ui.chartColor
 import com.practicum.golddigger.presentation.theme.ui.gradientBorder
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -167,6 +168,7 @@ fun MetalRow(row: MetalRowUi, divided: Boolean, onOpen: () -> Unit, onRetry: () 
         worth = worth,
         worthLoading = worth == null && row.price is MetalPriceUi.Loading,
         trend = row.trend,
+        lineColor = row.metal.chartColor(),
         hasError = row.hasError,
         divided = divided,
         description = listOfNotNull(
@@ -191,6 +193,7 @@ fun CurrencyRow(row: CurrencyRowUi, divided: Boolean, onOpen: () -> Unit, onRetr
         worth = row.worth,
         worthLoading = row.rate is RateUiState.Loading,
         trend = row.trend,
+        lineColor = row.currency.chartColor(),
         hasError = row.hasError,
         divided = divided,
         description = listOfNotNull(
@@ -217,6 +220,7 @@ private fun AssetRow(
     worth: BigDecimal?,
     worthLoading: Boolean,
     trend: TrendUi,
+    lineColor: Color,
     hasError: Boolean,
     divided: Boolean,
     description: String,
@@ -258,7 +262,7 @@ private fun AssetRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            TrendLine(trend)
+            TrendLine(trend, lineColor)
             Column(modifier = Modifier.widthIn(min = 88.dp), horizontalAlignment = Alignment.End) {
                 Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (worthLoading) {
@@ -286,9 +290,9 @@ private fun AssetRow(
     }
 }
 
-/** The price over the period as a line, coloured by where it ended against where it started. */
+/** The price over the period as a line in the asset's own colour. */
 @Composable
-private fun TrendLine(trend: TrendUi) {
+private fun TrendLine(trend: TrendUi, color: Color) {
     Box(modifier = Modifier.size(TrendWidth, TrendHeight), contentAlignment = Alignment.Center) {
         when (trend) {
             TrendUi.Loading -> SmallProgress()
@@ -297,7 +301,7 @@ private fun TrendLine(trend: TrendUi) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            is TrendUi.Ready -> Sparkline(trend.points, changeColor(trend))
+            is TrendUi.Ready -> Sparkline(trend.points, color)
         }
     }
 }

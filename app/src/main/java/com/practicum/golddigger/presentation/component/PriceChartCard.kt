@@ -54,6 +54,8 @@ fun PriceChartCard(
     @StringRes descriptionRes: Int,
     onSelectPeriod: (HistoryPeriod) -> Unit,
     onRetry: () -> Unit,
+    /** Colour of the asset whose prices the chart shows. */
+    lineColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -99,6 +101,7 @@ fun PriceChartCard(
                     PriceGraph(
                         model = state.model,
                         averageLabel = state.model.averageValue?.let { formats.money(BigDecimal.valueOf(it)) },
+                        lineColor = lineColor,
                         modifier = Modifier
                             .fillMaxSize()
                             .semantics { contentDescription = description },

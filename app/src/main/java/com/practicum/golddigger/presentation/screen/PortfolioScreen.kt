@@ -55,6 +55,7 @@ import com.practicum.golddigger.presentation.model.GoldDiggerState
 import com.practicum.golddigger.presentation.model.GoldEvent
 import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.model.messageRes
+import com.practicum.golddigger.presentation.theme.ui.chartColor
 import com.practicum.golddigger.presentation.viewmodel.GoldViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -216,6 +217,7 @@ fun PortfolioScreen(
                         descriptionRes = R.string.chart_description,
                         onSelectPeriod = { onAction(GoldAction.SelectPeriod(it)) },
                         onRetry = { onAction(GoldAction.RetryHistory) },
+                        lineColor = state.selectedMetal.chartColor(),
                     )
                 }
 

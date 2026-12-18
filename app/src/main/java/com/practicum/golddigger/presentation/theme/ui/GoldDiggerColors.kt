@@ -8,13 +8,22 @@ import androidx.compose.ui.graphics.Color
 data class GoldDiggerColors(
     val gain: Color,
     val loss: Color,
-    val chartLine: Color,
+    /** Line of each asset's charts, the same on every screen. */
+    val goldChart: Color,
+    val silverChart: Color,
+    val platinumChart: Color,
+    val usdChart: Color,
+    val eurChart: Color,
 )
 
 val DarkGoldDiggerColors = GoldDiggerColors(
     gain = ProfitGreen,
     loss = LossRed,
-    chartLine = ChartLine,
+    goldChart = GoldChart,
+    silverChart = SilverChart,
+    platinumChart = PlatinumChart,
+    usdChart = UsdChart,
+    eurChart = EurChart,
 )
 
 val LocalGoldDiggerColors = staticCompositionLocalOf { DarkGoldDiggerColors }

@@ -35,6 +35,7 @@ import com.practicum.golddigger.presentation.model.CurrencyEvent
 import com.practicum.golddigger.presentation.model.CurrencyUiState
 import com.practicum.golddigger.presentation.model.labelRes
 import com.practicum.golddigger.presentation.model.messageRes
+import com.practicum.golddigger.presentation.theme.ui.chartColor
 import com.practicum.golddigger.presentation.viewmodel.CurrencyViewModel
 
 @Composable
@@ -110,6 +111,7 @@ fun CurrencyScreen(
                     descriptionRes = R.string.chart_currency_description,
                     onSelectPeriod = { onAction(CurrencyAction.SelectPeriod(it)) },
                     onRetry = { onAction(CurrencyAction.RetryHistory) },
+                    lineColor = state.selected.chartColor(),
                 )
             }
         }

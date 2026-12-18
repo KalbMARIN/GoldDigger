@@ -29,7 +29,6 @@ import com.practicum.golddigger.presentation.chart.ChartModel
 import com.practicum.golddigger.presentation.chart.XTickUnit
 import com.practicum.golddigger.presentation.format.DateFormats
 import com.practicum.golddigger.presentation.format.rememberDateFormats
-import com.practicum.golddigger.presentation.theme.ui.GoldDiggerTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -40,14 +39,15 @@ fun PriceGraph(
     model: ChartModel,
     averageLabel: String?,
     modifier: Modifier = Modifier,
-    lineColor: Color = GoldDiggerTheme.colors.chartLine,
+    lineColor: Color,
 ) {
     val colors = MaterialTheme.colorScheme
     val gridColor = colors.outline
-    val markerColor = colors.primary
+    // Purchases and the average stay neutral, so they stand out against a line of any colour.
+    val markerColor = colors.onSurface
     val markerRimColor = colors.background
     val labelStyle = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp)
-    val averageColor = colors.primary
+    val averageColor = colors.onSurface
     val averageStyle = TextStyle(color = averageColor, fontSize = 11.sp)
 
     val locale = LocalConfiguration.current.locales[0]
