@@ -98,7 +98,7 @@
     <string name="metals_title">Metals</string>
     <string name="navigate_back">Back</string>
     <string name="currencies_title">Currencies</string>
-    <string name="currency_usd">US dollar</string>
+    <string name="currency_usd">USD</string>
     <string name="currency_eur">Euro</string>
     <string name="currency_balance_label">Total</string>
     <string name="currency_balance_add">Add amount</string>
@@ -106,7 +106,7 @@
     <string name="currency_rate_label_plain">NBRB rate</string>
     <string name="currency_rate_date">on %1$s</string>
     <string name="currency_average">Average %1$s</string>
-    <string name="currency_sale_title">If sold</string>
+    <string name="currency_sale_title">Worth</string>
     <string name="currency_sale_caption">at the NBRB rate</string>
     <string name="currency_balance_sheet_title">Amount of %1$s</string>
     <string name="currency_balance_sheet_label">Amount, %1$s</string>

@@ -104,7 +104,7 @@
     <string name="metals_title">Металлы</string>
     <string name="navigate_back">Назад</string>
     <string name="currencies_title">Валюты</string>
-    <string name="currency_usd">Доллар США</string>
+    <string name="currency_usd">USD</string>
     <string name="currency_eur">Евро</string>
     <string name="currency_balance_label">Всего</string>
     <string name="currency_balance_add">Добавить сумму</string>
@@ -112,7 +112,7 @@
     <string name="currency_rate_label_plain">Курс НБРБ</string>
     <string name="currency_rate_date">на %1$s</string>
     <string name="currency_average">Среднее %1$s</string>
-    <string name="currency_sale_title">Если продать</string>
+    <string name="currency_sale_title">Стоимость</string>
     <string name="currency_sale_caption">по курсу НБРБ</string>
     <string name="currency_balance_sheet_title">Сумма в %1$s</string>
     <string name="currency_balance_sheet_label">Сумма, %1$s</string>
