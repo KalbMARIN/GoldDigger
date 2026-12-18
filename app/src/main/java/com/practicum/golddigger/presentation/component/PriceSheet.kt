@@ -74,7 +74,8 @@ fun PriceSheet(
                     value = rateText,
                     onValueChange = { rateText = it },
                     label = stringResource(R.string.buyback_rate_placeholder),
-                    isError = rateInvalid
+                    isError = rateInvalid,
+                    onDone = { if (!rateInvalid) onAction(GoldAction.SaveBankPrice(rateText)) },
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))

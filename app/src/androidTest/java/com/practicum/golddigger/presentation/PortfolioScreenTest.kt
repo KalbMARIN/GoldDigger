@@ -2,12 +2,14 @@ package com.practicum.golddigger.presentation
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -62,6 +64,29 @@ class PortfolioScreenTest {
 
         composeRule.onNodeWithText(weight("2")).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(formats.money(BigDecimal("600"))).assertIsDisplayed()
+    }
+
+    @Test
+    fun keyboardEnterMovesToPriceAndSaves() {
+        composeRule.onNodeWithText(string(R.string.add_purchase)).performClick()
+        composeRule.onNodeWithText(string(R.string.weight_placeholder)).performTextInput("7")
+        composeRule.onNodeWithText(string(R.string.weight_placeholder)).performImeAction()
+        composeRule.onNodeWithText(string(R.string.price_per_gram_placeholder)).assertIsFocused()
+        composeRule.onNodeWithText(string(R.string.price_per_gram_placeholder)).performTextInput("100")
+
+        composeRule.onNodeWithText(string(R.string.price_per_gram_placeholder)).performImeAction()
+
+        composeRule.onNodeWithText(weight("7")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun keyboardEnterSavesBuybackRate() {
+        composeRule.onNodeWithText(string(R.string.bank_buyback_rate)).performClick()
+        composeRule.onNodeWithText(string(R.string.buyback_rate_placeholder)).performTextInput("123")
+
+        composeRule.onNodeWithText(string(R.string.buyback_rate_placeholder)).performImeAction()
+
+        composeRule.onNodeWithText(string(R.string.buyback_rate_today)).assertDoesNotExist()
     }
 
     @Test

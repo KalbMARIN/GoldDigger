@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.practicum.golddigger.R
@@ -121,7 +123,8 @@ fun AddGoldSheet(
                     value = state.price,
                     onValueChange = { onAction(GoldAction.OnPriceChanged(it)) },
                     label = stringResource(R.string.price_per_gram_placeholder),
-                    isError = state.priceInput.isError
+                    isError = state.priceInput.isError,
+                    onDone = { onAction(GoldAction.SavePurchase) },
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -184,7 +187,9 @@ fun CustomInputField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    isError: Boolean = false
+    isError: Boolean = false,
+    /** Called by the keyboard's Done key; without it the key moves to the next field. */
+    onDone: (() -> Unit)? = null,
 ) {
     TextField(
         value = value,
@@ -199,7 +204,11 @@ fun CustomInputField(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal,
+            imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,

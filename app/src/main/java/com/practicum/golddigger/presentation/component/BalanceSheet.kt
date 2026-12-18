@@ -54,6 +54,8 @@ fun BalanceSheet(
         var text by rememberSaveable(currency, mode) { mutableStateOf(if (adding) "" else rateInputText(balance)) }
         val input = parseAmountInput(text)
         val invalid = input.isError
+        // Adding nothing is no change.
+        val canSave = !invalid && !(adding && input == AmountInput.Empty)
         val formats = rememberNumberFormats()
 
         Column(
@@ -80,6 +82,7 @@ fun BalanceSheet(
                 onValueChange = { text = it },
                 label = stringResource(R.string.currency_balance_sheet_label, currency.name),
                 isError = invalid,
+                onDone = { if (canSave) onSave(text) },
             )
             Text(
                 text = when {
@@ -92,8 +95,7 @@ fun BalanceSheet(
             )
             Button(
                 onClick = { onSave(text) },
-                // Adding nothing is no change.
-                enabled = !invalid && !(adding && input == AmountInput.Empty),
+                enabled = canSave,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
